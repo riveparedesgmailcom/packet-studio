@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { settingOf } from "./adapt.ts";
+import { classifyEnvironment, settingOf } from "./adapt.ts";
 import { focusShift, frameOffset, resetCamera, takeManualControl } from "./camera.ts";
 import { conceptualScenario } from "./classify.ts";
 import { explanation } from "./levels.ts";
@@ -102,6 +102,36 @@ describe("environment", () => {
     assert.equal(settingOf("nothing specific"), "generic");
     assert.equal(web.packets[0]?.label.includes("web server"), true);
     assert.equal(local.packets[0]?.label.includes("local application"), true);
+  });
+
+  it("does not treat a vendor or an operating system as a service", () => {
+    assert.equal(settingOf("Apache Log4j library"), "library");
+    assert.equal(settingOf("Windows kernel driver"), "driver");
+    assert.equal(settingOf("Linux kernel"), "kernel");
+    assert.equal(settingOf("Apache desktop application"), "desktop");
+    assert.notEqual(settingOf("Apache Log4j library"), "web-server");
+    assert.notEqual(settingOf("Windows kernel driver"), "service");
+    assert.notEqual(settingOf("Linux kernel"), "service");
+    assert.notEqual(settingOf("Apache desktop application"), "web-server");
+    assert.equal(settingOf("nginx"), "web-server");
+    assert.equal(settingOf("a Windows service failed to check a path"), "service");
+    const conflict = classifyEnvironment("Apache HTTP Server library");
+    assert.equal(conflict.kind, "unknown");
+    assert.equal(conflict.confidence, "insufficient");
+    assert.ok(conflict.conflicts.includes("web-server"));
+    assert.ok(conflict.conflicts.includes("library"));
+    const library = conceptualScenario(
+      record("CVE-2021-44228", ["CWE-20"], "Apache Log4j library can pass a message to another component."),
+      "input-validation",
+    );
+    assert.equal(library.devices.find((device) => device.label === "Library")?.kind, "dependency");
+    assert.equal(library.confidence, "generated");
+    const kernel = conceptualScenario(
+      record("CVE-2024-0001", ["CWE-20"], "Linux kernel missed a bounds check."),
+      "input-validation",
+    );
+    assert.equal(kernel.devices.some((device) => device.label === "Kernel"), true);
+    assert.equal(kernel.devices.some((device) => device.label === "Linux service"), false);
   });
 
   it("reads a product name from a CPE when present", () => {

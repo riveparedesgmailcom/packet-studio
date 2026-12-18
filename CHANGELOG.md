@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Environment labels require an explicit component phrase. “Apache Log4j library” is a library, “Windows kernel driver” is a driver, “Linux kernel” is a kernel, and “Apache desktop application” is a desktop application. A tie between two environments stays generic.
+
 ## 0.9.0
 
 - WebM export of the first 16 seconds of the lesson at 4×, in 16:9 or 9:16, with burned-in captions. The page plays the file back. There is no spoken track and no MP4. The record controls appear after load so server HTML matches the client.
