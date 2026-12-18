@@ -1,41 +1,40 @@
 # Packet Studio — Project Status
 
-**Version:** 0.2.0
+**Version:** 0.3.0
 **Date:** 2026-12-18
-**Status:** Expanded scenarios, stage indicators, sequence view, improved search
+**Status:** Fixed verified defects from review. Improved search, timelines, packet lifecycle, and inspector.
 
-## Completed
-- Vite + React + TypeScript project
-- Dark navy professional UI with stage bar
-- SVG network diagram with animated packets
-- Sequence diagram view (toggle)
-- Playback controls (play/pause/restart/speed)
-- Search that maps keywords to scenarios
-- Six educational scenarios:
-  - TCP Three-Way Handshake
-  - HTTP Request/Response
-  - DNS Resolution
-  - TLS Handshake (conceptual)
-  - Heartbleed (CVE-2014-0160)
-  - Log4Shell (CVE-2021-44228)
-- Stage indicators that update with animation
-- Basic event selection
-- Responsive layout
-- Build verified locally
+## Completed in v0.3
+- Fixed search matching:
+  - CVE-2017-0144 / EternalBlue now maps correctly
+  - Kerberos maps to its own scenario
+  - CVE-2021-44228 / Log4Shell requires proper match (no false positives)
+  - Unsupported searches show a clear "no matching scenario" message instead of silently defaulting to TCP
+- Dynamic scenario durations (no fixed 8-second timeline)
+- Heartbleed and Log4Shell timelines extended so Impact stage is reached
+- Packets disappear after delivery (no longer remain overlaid on destination)
+- Longer packet labels (less aggressive truncation)
+- Improved packet inspector with explanation text
+- Added EternalBlue (CVE-2017-0144) and Kerberos scenarios
+- Speed options include 0.25x
+- Build verified
+
+## Previous (v0.2)
+- Six base scenarios, stage bar, sequence view, responsive UI
 
 ## Next Priorities
-- Full packet inspector with layers
-- Data-driven JSON scenario schema
-- Automatic CVE lookup (NVD)
-- More verified scenarios (EternalBlue, BlueKeep, etc.)
-- Video export (WebM)
-- Cloudflare Pages deployment
+- Refactor into modules (engine, scenarios, services)
+- Professional device icons and better routing
+- Automatic CVE data retrieval (NVD)
+- Full Wireshark-style inspector
+- More protocols and CVEs
+- Video export and Cloudflare deployment
 
 ## Known Limitations
-- Scenarios are still hardcoded
-- Sequence view is simplified
+- Scenarios still hardcoded in App.tsx
+- Simple circle devices (not yet professional icons)
 - No external APIs yet
-- Animation is progress-based
+- Sequence view is basic
 
 ## How to Run Locally
 ```bash
