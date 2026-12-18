@@ -40,7 +40,7 @@ describe("resolveQuery", () => {
   });
 
   it("does not silently substitute TCP for an unknown phrase", () => {
-    const miss = resolveQuery("bluekeep");
+    const miss = resolveQuery("zerologon");
     assert.equal(miss.kind, "unsupported");
   });
 

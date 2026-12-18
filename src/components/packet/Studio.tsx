@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { conceptualScenario, classifyWeakness, informationOnlyScenario } from "../../packet/classify";
+import { explanation } from "../../packet/levels";
+import { createLookupGate } from "../../packet/lookup-gate";
 import { lookupCve } from "../../packet/nvd";
 import { getScenario, SCENARIOS } from "../../packet/scenarios";
 import { LABELS, resolveQuery, type Resolve } from "../../packet/search";
 import { classFromPhrase, classOverview } from "../../packet/templates";
+import { syntheticEvents } from "../../packet/telemetry";
 import { activeBeat, beatIndex, progressOf, stageNames } from "../../packet/timeline";
 import type { CveRecord, Scenario } from "../../packet/types";
 import { Topology } from "./Topology";
@@ -41,27 +44,31 @@ export function Studio() {
   const [level, setLevel] = useState<Level>("intermediate");
   const [lang, setLang] = useState<Lang>("en");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [loop, setLoop] = useState(false);
+  const [clean, setClean] = useState(false);
+  const gate = useRef(createLookupGate());
 
   useEffect(() => {
     if (!playing) return;
     let frame = 0;
     let last = performance.now();
-    const loop = (now: number) => {
+    const tick = (now: number) => {
       const delta = ((now - last) / 1000) * speed;
       last = now;
       setTime((current) => {
         const next = current + delta;
         if (next >= scenario.duration) {
+          if (loop) return 0;
           setPlaying(false);
           return scenario.duration;
         }
         return next;
       });
-      frame = requestAnimationFrame(loop);
+      frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(loop);
+    frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, scenario.duration]);
+  }, [playing, speed, scenario.duration, loop]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -74,6 +81,10 @@ export function Studio() {
         setTime((value) => Math.min(scenario.duration, value + 2));
       } else if (event.key === "ArrowLeft") {
         setTime((value) => Math.max(0, value - 2));
+      } else if (event.key === "l" || event.key === "L") {
+        setLoop((value) => !value);
+      } else if (event.key === "h" || event.key === "H") {
+        setClean((value) => !value);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -86,6 +97,7 @@ export function Studio() {
   const es = lang === "es";
 
   const openScenario = (next: Scenario) => {
+    gate.current.start();
     setScenario(next);
     setNotice(null);
     setRecord(null);
@@ -115,9 +127,11 @@ export function Studio() {
     setRecord(null);
     setLookupError(null);
     if (result.kind !== "cve-library-miss") return;
+    const token = gate.current.start();
     setLoading(true);
     try {
       const looked = await lookupCve({ data: { cveId: result.cveId } });
+      if (!gate.current.isCurrent(token)) return;
       if (!looked.ok) {
         setLookupError(looked.error);
         return;
@@ -133,22 +147,16 @@ export function Studio() {
       setSelectedId(null);
       setView("network");
     } catch {
+      if (!gate.current.isCurrent(token)) return;
       setLookupError("Lookup failed. Library lessons still work offline.");
     } finally {
-      setLoading(false);
+      if (gate.current.isCurrent(token)) setLoading(false);
     }
   };
 
-  const body = useMemo(() => {
-    if (!beat) return "";
-    if (level === "advanced") {
-      return es ? (beat.advancedEs ?? beat.bodyEs) : (beat.advanced ?? beat.body);
-    }
-    if (level === "beginner") {
-      return es ? beat.bodyEs : beat.body;
-    }
-    return es ? beat.bodyEs : beat.body;
-  }, [beat, level, es]);
+  const body = useMemo(() => (beat ? explanation(beat, level, es) : ""), [beat, level, es]);
+  const events = useMemo(() => syntheticEvents(scenario), [scenario]);
+  const activeEvent = [...events].reverse().find((event) => event.t <= time) ?? null;
 
   const seekStage = (stage: string) => {
     const found = scenario.beats.find((item) => item.stage === stage);
@@ -166,11 +174,11 @@ export function Studio() {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-bg text-fg">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-bg text-fg">
+      <header className={(clean ? "hidden " : "flex ") + "flex-wrap items-center gap-3 border-b border-line px-4 py-3"}>
         <div className="min-w-36">
           <p className="font-mono text-xs tracking-widest text-primary">PACKET STUDIO</p>
-          <p className="text-sm text-muted">0.7 · educational</p>
+          <p className="text-sm text-muted">0.8 · educational</p>
         </div>
         <form
           className="flex min-w-0 flex-1 gap-2"
@@ -213,7 +221,7 @@ export function Studio() {
         </div>
       </header>
 
-      {notice && notice.kind !== "scenario" && (
+      {notice && notice.kind !== "scenario" && !clean && (
         <SearchNotice
           notice={notice}
           loading={loading}
@@ -229,7 +237,7 @@ export function Studio() {
         />
       )}
 
-      <div className="flex gap-2 overflow-x-auto border-b border-line px-4 py-2">
+      <div className={(clean ? "hidden " : "flex ") + "max-h-12 flex-nowrap gap-2 overflow-x-auto border-b border-line px-4 py-2"}>
         {stages.map((stage) => (
           <button
             key={stage}
@@ -273,9 +281,9 @@ export function Studio() {
         </span>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(280px,3fr)]">
-        <section className="relative min-h-0 border-b border-line lg:border-r lg:border-b-0">
-          <div className="flex items-center justify-between px-4 py-2">
+      <div className={clean ? "min-h-0 flex-1" : "grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,7fr)_minmax(280px,3fr)] lg:overflow-hidden"}>
+        <section className={clean ? "h-full min-h-0" : "relative min-h-0 border-b border-line lg:border-r lg:border-b-0"}>
+          <div className={(clean ? "hidden " : "flex ") + "items-center justify-between px-4 py-2"}>
             <h1 className="text-sm font-medium">{es ? scenario.titleEs : scenario.title}</h1>
             <div className="flex gap-1">
               {(
@@ -298,7 +306,7 @@ export function Studio() {
               ))}
             </div>
           </div>
-          <div className="h-[calc(100%-40px)] min-h-[420px]">
+          <div className={clean ? "h-full min-h-[280px]" : "h-[46vh] min-h-[280px] lg:h-[calc(100%-40px)] lg:min-h-0"}>
             {view === "network" && (
               <Topology
                 scenario={scenario}
@@ -306,6 +314,7 @@ export function Studio() {
                 overlay={beat?.overlay ?? "none"}
                 diagram={beat?.diagram}
                 focus={beat?.focus}
+                caption={beat ? (es ? beat.titleEs : beat.title) : undefined}
                 es={es}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
@@ -320,6 +329,7 @@ export function Studio() {
                   overlay={beat?.overlay ?? "none"}
                   diagram={beat?.diagram}
                   focus={beat?.focus}
+                  caption={beat ? (es ? beat.titleEs : beat.title) : undefined}
                   es={es}
                   selectedId={selectedId}
                   onSelect={setSelectedId}
@@ -330,7 +340,7 @@ export function Studio() {
           </div>
         </section>
 
-        <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
+        <aside className={(clean ? "hidden " : "flex ") + "min-h-0 flex-col gap-4 overflow-y-auto p-4"}>
           <p className="text-sm leading-relaxed text-muted">{es ? scenario.summaryEs : scenario.summary}</p>
           <details className="text-xs text-muted">
             <summary className="cursor-pointer text-fg">{es ? "Por qué esta imagen" : "Why this picture"}</summary>
@@ -341,6 +351,39 @@ export function Studio() {
             <p className="mt-1 text-sm leading-relaxed text-fg">{body}</p>
           </div>
           <Inspector packet={selected} es={es} advanced={level === "advanced"} />
+          <div className="rounded-xl border border-line bg-surface p-3">
+            <h2 className="text-xs tracking-wide text-primary">{es ? "Notas del defensor — sintéticas" : "Defender notes — synthetic"}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              {es
+                ? "Estas líneas se generan de la lección. No son registros de un sensor ni indicadores reales."
+                : "These lines are generated from the lesson. They are not sensor logs and not real-world indicators."}
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-fg">
+              {es ? "Qué puede ver un defensor: " : "What a defender can see: "}
+              {activeEvent ? (es ? activeEvent.detailEs : activeEvent.detail) : es ? "Todavía no hay un evento." : "No event yet."}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              {es
+                ? "Qué queda oculto: el contenido que la lección no reconstruye, y la intención de quien envía el mensaje."
+                : "What stays hidden: contents the lesson does not reconstruct, and the sender’s intent."}
+            </p>
+            <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto">
+              {events.map((event) => (
+                <li key={event.id}>
+                  <button
+                    type="button"
+                    className={"text-left text-xs " + (activeEvent?.id === event.id ? "text-primary" : "text-muted")}
+                    onClick={() => {
+                      setTime(event.t);
+                      setPlaying(false);
+                    }}
+                  >
+                    {event.t.toFixed(1)}s · {es ? event.titleEs : event.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
           <ul className="space-y-1 text-xs text-muted">
             {scenario.citations.map((citation) => (
               <li key={citation.href}>
@@ -353,7 +396,16 @@ export function Studio() {
         </aside>
       </div>
 
-      <footer className="border-t border-line px-4 py-3">
+      {clean && (
+        <button
+          type="button"
+          className="absolute bottom-4 left-4 z-20 rounded-md bg-surface px-3 py-2 text-sm"
+          onClick={() => setClean(false)}
+        >
+          {es ? "Mostrar interfaz" : "Show interface"}
+        </button>
+      )}
+      <footer className={(clean ? "hidden " : "") + "border-t border-line px-4 py-3"}>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <button type="button" className="rounded-md bg-surface-2 px-3 py-2 text-sm" onClick={() => setPlaying((value) => !value)}>
             {playing ? (es ? "Pausa" : "Pause") : es ? "Reproducir" : "Play"}
@@ -373,6 +425,17 @@ export function Studio() {
             }}
           >
             {es ? "Reiniciar" : "Restart"}
+          </button>
+          <button
+            type="button"
+            aria-pressed={loop}
+            className={"rounded-md px-3 py-2 text-sm " + (loop ? "bg-primary text-primary-fg" : "bg-surface")}
+            onClick={() => setLoop((value) => !value)}
+          >
+            {es ? "Bucle" : "Loop"}
+          </button>
+          <button type="button" className="rounded-md bg-surface px-3 py-2 text-sm" onClick={() => setClean(true)}>
+            {es ? "Limpiar" : "Clean"}
           </button>
           <select
             value={speed}
@@ -466,6 +529,7 @@ function SearchNotice({
           {record.severity ? ` · ${record.severity}` : ""}
           {record.cvss ? ` · CVSS ${record.cvss}` : ""}
           {record.kev ? " · CISA KEV" : ""}
+          {record.products && record.products.length > 0 ? ` · ${record.products.join(", ")}` : ""}
           {record.cwes.length ? ` · ${record.cwes.join(", ")}` : " · no CWE"}
           {!record.cwes.length || !record.description
             ? " · not enough public detail for a class model"

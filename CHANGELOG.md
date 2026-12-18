@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+- Class pictures stay conceptual. When an advisory names an environment (web server, local application, Windows, or Linux), labels, the first event, and the confidence change to source-supported. Generic advisories stay identical, so the 100-CVE fingerprint check still holds.
+- Template timing follows the text and the events. Durations are no longer a four-second ladder, and a test fails if a class sits idle longer than eight seconds.
+- Beginner, intermediate, and advanced explanations differ in English and Spanish.
+- Reviewed lessons added: ICMP, ARP, DHCP, Shellshock, NAT, SMTP, IPv6 neighbor discovery, QUIC, FTP, LDAP, and BlueKeep. BlueKeep does not show a request.
+- NVD lookups cache successes, retry one rate limit, ignore an aborted call, and drop a stale response when a newer search has started.
+- The camera follows the stage until the viewer pans or zooms. Reset turns follow back on. Loop, a clean canvas, and synthetic defender notes are in the studio.
+
 ## 0.7.0
 
 - Replaced the one-packet “Untrusted input” class animation with 20 distinct educational templates.

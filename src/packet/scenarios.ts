@@ -1,4 +1,5 @@
 import type { Device, PacketSpec, Scenario, Tone } from "./types";
+import { MORE } from "./more-scenarios.ts";
 
 function pkt(
   partial: Omit<PacketSpec, "layers" | "hex" | "defender"> & {
@@ -1112,5 +1113,5 @@ export const SCENARIOS: Record<string, Scenario> = {
 };
 
 export function getScenario(id: string): Scenario | undefined {
-  return SCENARIOS[id];
+  return SCENARIOS[id] ?? MORE[id];
 }

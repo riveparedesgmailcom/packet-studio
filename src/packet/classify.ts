@@ -1,4 +1,5 @@
-import type { CveRecord, Scenario } from "./types";
+import type { CveRecord, Scenario } from "./types.ts";
+import { adaptScenario } from "./adapt.ts";
 import {
   classifyTemplate,
   cweNumbers,
@@ -16,7 +17,7 @@ export function classifyWeakness(cwes: string[], description = ""): WeaknessClas
   return classifyTemplate(cwes, description);
 }
 
-/** Class model for a documented weakness. Not a reconstruction of the CVE. */
+/** Class model, then adjusted when the advisory names an environment. */
 export function conceptualScenario(record: CveRecord, weakness: WeaknessClass): Scenario {
-  return scenarioFromTemplate(record, weakness);
+  return adaptScenario(scenarioFromTemplate(record, weakness), record);
 }

@@ -11,6 +11,8 @@ const LIBRARY: Record<string, string> = {
   "cve-2014-0160": "heartbleed",
   "cve-2021-44228": "log4shell",
   "cve-2017-0144": "eternalblue",
+  "cve-2014-6271": "shellshock",
+  "cve-2019-0708": "bluekeep",
 };
 
 /** Whole-token aliases. Substrings are never enough. */
@@ -36,6 +38,23 @@ const ALIAS: Record<string, string> = {
   eternalblue: "eternalblue",
   ssh: "ssh",
   "ssh handshake": "ssh",
+  icmp: "icmp",
+  ping: "icmp",
+  "icmp echo": "icmp",
+  arp: "arp",
+  "arp request": "arp",
+  dhcp: "dhcp",
+  shellshock: "shellshock",
+  bash: "shellshock",
+  nat: "nat",
+  "address translation": "nat",
+  smtp: "smtp",
+  ipv6: "ipv6",
+  "neighbor discovery": "ipv6",
+  quic: "quic",
+  ftp: "ftp",
+  ldap: "ldap",
+  bluekeep: "bluekeep",
 };
 
 export const LABELS: Record<string, string> = {
@@ -48,6 +67,17 @@ export const LABELS: Record<string, string> = {
   log4shell: "Log4Shell (CVE-2021-44228)",
   eternalblue: "EternalBlue (CVE-2017-0144)",
   ssh: "SSH handshake",
+  icmp: "ICMP echo",
+  arp: "ARP request and reply",
+  dhcp: "DHCP address assignment",
+  shellshock: "Shellshock (CVE-2014-6271)",
+  nat: "Network address translation",
+  smtp: "SMTP mail envelope",
+  ipv6: "IPv6 and neighbor discovery",
+  quic: "QUIC connection",
+  ftp: "FTP control and data",
+  ldap: "LDAP bind and search",
+  bluekeep: "BlueKeep (CVE-2019-0708)",
 };
 
 export const SUGGESTIONS: Suggestion[] = Object.entries(LABELS).map(([id, label]) => ({

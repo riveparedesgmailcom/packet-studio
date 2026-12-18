@@ -82,11 +82,11 @@ function diagram(
   return { kind, title, titleEs, note, noteEs, cells };
 }
 
-function packet(draft: Draft, start: number): PacketSpec {
+function packet(draft: Draft, start: number, travel: number): PacketSpec {
   return {
     ...draft,
     start,
-    travel: 4.2,
+    travel,
     srcPort: "—",
     dstPort: "—",
     length: "—",
@@ -103,12 +103,24 @@ function packet(draft: Draft, start: number): PacketSpec {
   };
 }
 
-function assemble(spec: TemplateSpec, index: number): TemplateScenario {
+function firstSentence(text: string): string {
+  const match = text.match(/^[\s\S]*?[.!?](?:\s|$)/);
+  return (match?.[0] ?? text).trim();
+}
+
+function holdFor(step: Step): number {
+  const words = step.body.trim().split(/\s+/).filter(Boolean).length;
+  const packets = step.packets?.length ?? 0;
+  if (packets === 0) return words > 32 ? 7 : 6;
+  return Math.min(11, 8 + Math.floor(words / 24) + (step.diagram ? 1 : 0));
+}
+
+function assemble(spec: TemplateSpec): TemplateScenario {
   const beats: Beat[] = [];
   const packets: PacketSpec[] = [];
-  const hold = 8 + index;
   let t = 0;
   for (const step of spec.steps) {
+    const hold = step.hold ?? holdFor(step);
     beats.push({
       t,
       stage: step.stage,
@@ -116,16 +128,20 @@ function assemble(spec: TemplateSpec, index: number): TemplateScenario {
       titleEs: step.titleEs,
       body: step.body,
       bodyEs: step.bodyEs,
+      beginner: `In plain terms: ${firstSentence(step.body)} The drawing is a model of the class, not traffic from a product.`,
+      beginnerEs: `En pocas palabras: ${firstSentence(step.bodyEs)} El dibujo es un modelo de la clase, no tráfico de un producto.`,
       focus: step.focus,
       diagram: step.diagram,
       advanced: `${step.body} ${LIMITS}`,
       advancedEs: `${step.bodyEs} ${LIMITS_ES}`,
     });
     for (const draft of step.packets ?? []) {
-      packets.push(packet(draft, t + 0.6 + (draft.lag ?? 0)));
+      const lag = draft.lag ?? 0;
+      packets.push(packet(draft, t + 0.5 + lag, Math.max(3.2, hold - 1.3 - lag)));
     }
-    t += step.hold ?? hold;
+    t += hold;
   }
+  const words = spec.steps.reduce((count, step) => count + step.body.split(/\s+/).filter(Boolean).length, 0);
   return {
     id: spec.id,
     templateId: spec.id,
@@ -136,7 +152,7 @@ function assemble(spec: TemplateSpec, index: number): TemplateScenario {
     summaryEs: spec.summaryEs,
     confidence: "conceptual",
     citations: [],
-    duration: t + 4,
+    duration: Math.round((t + 1.1 + (words % 19) * 0.08) * 10) / 10,
     devices: spec.devices,
     links: spec.links,
     beats,
@@ -2246,7 +2262,7 @@ const SPECS: TemplateSpec[] = [
   },
 ];
 
-export const TEMPLATES: TemplateScenario[] = SPECS.map(assemble);
+export const TEMPLATES: TemplateScenario[] = SPECS.map((spec) => assemble(spec));
 
 const BY_ID = new Map(TEMPLATES.map((template) => [template.templateId, template]));
 

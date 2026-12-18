@@ -79,6 +79,8 @@ export interface Beat {
   bodyEs: string;
   advanced?: string;
   advancedEs?: string;
+  beginner?: string;
+  beginnerEs?: string;
   overlay?: Overlay;
   focus?: string;
   diagram?: Diagram;
@@ -117,4 +119,5 @@ export interface CveRecord {
   kevName?: string;
   published?: string;
   references: { url: string; source?: string }[];
+  products?: string[];
 }

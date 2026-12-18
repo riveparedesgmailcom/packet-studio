@@ -64,3 +64,25 @@ export function heading(points: Point[], t: number): number {
   const b = pointAlong(points, Math.min(1, t + 0.02));
   return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
 }
+
+/** Index of the segment that contains progress t, in path order. */
+export function segmentIndex(points: Point[], t: number): number {
+  if (points.length < 2) return 0;
+  if (t <= 0) return 0;
+  if (t >= 1) return points.length - 2;
+  const lengths: number[] = [];
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const len = Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y);
+    lengths.push(len);
+    total += len;
+  }
+  if (total === 0) return 0;
+  let remain = Math.min(1, Math.max(0, t)) * total;
+  for (let i = 0; i < lengths.length; i++) {
+    const len = lengths[i]!;
+    if (remain <= len || i === lengths.length - 1) return i;
+    remain -= len;
+  }
+  return 0;
+}

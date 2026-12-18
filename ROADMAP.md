@@ -1,16 +1,16 @@
 # Roadmap
 
-## 0.7 — done in this tree
+## 0.7 — done
 
 Distinct class templates, validation, internal diagrams, and information-only fallback.
 
-## 0.8
+## 0.8 — done in this tree
 
-Camera and layout polish across the reviewed lessons, a fuller inspector, and a defensive analyst view that stays synthetic.
+Environment-specific labels when the advisory supports them, content-based pacing, three reading levels, follow-camera with a manual hold, synthetic defender notes, and reviewed lessons for ICMP, ARP, DHCP, Shellshock, NAT, SMTP, IPv6, QUIC, FTP, LDAP, and BlueKeep.
 
 ## 0.9
 
-Cached retrieval, a larger reviewed catalog, and a recording layout. No narration until the pictures are stable.
+A recording that writes a playable file, or no export control. A Cloudflare Worker source for NVD, not a production deploy. More reviewed lessons only where a primary source is in hand.
 
 ## 1.0
 

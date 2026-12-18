@@ -1,25 +1,27 @@
 # Packet Studio — Project Status
 
-**Version:** 0.7.0
+**Version:** 0.8.0
 **Date:** 2026-12-18
-**Commit line:** dynamic class visualizations replace the single generic animation.
+**Commit line:** source-supported environments, content-based pacing, and a larger reviewed catalog.
 
 ## In the repository
 
-- Reviewed lessons unchanged: Heartbleed (66s), Log4Shell (56s), EternalBlue (52s), TCP, HTTP, DNS, TLS, SSH, Kerberos
-- `src/packet/templates.ts` — 20 class models. Each has its own devices, stages, events, internal diagram, and duration
-- Unknown or unmapped CVEs stay information-only. No invented packets
-- Exact class names (`path traversal`, `memory corruption`, …) open that class picture without pretending it is a CVE
-- NVD lookup still fills a class model only when a CWE maps to one
-- Topology: device icons for browsers, processes, files, clouds, containers, and APIs; camera focus; selected-path highlight
+- Reviewed lessons: TCP, HTTP, DNS, TLS, SSH, Kerberos, Heartbleed, Log4Shell, EternalBlue, ICMP, ARP, DHCP, Shellshock, NAT, SMTP, IPv6, QUIC, FTP, LDAP, BlueKeep
+- 20 conceptual class templates. A second pass relabels the environment only when the advisory text names one. Otherwise the picture is unchanged.
+- Confidence labels: Verified, Source-supported, Conceptual, Information only
+- Beginner, intermediate, and advanced text differ, in English and Spanish
+- NVD: cache, one retry on rate limit, abort, and a client gate that ignores stale responses
+- Studio: loop, clean canvas, synthetic defender notes, follow-camera with manual hold
 
 ## Tests
 
-`npm test` — search regressions, routing, viewport, and the class-template suite (100 synthetic CVE records).
+`npm test` — search, routing, viewport, class templates (including 100 synthetic CVEs), and the quality suite (pacing, levels, environments, lookup).
+
+`npm run build` — `tsc -b && vite build`.
 
 ## Not done
 
-- Cloudflare deploy
-- Video export
-- Reviewed lessons for the wider protocol and CVE catalog
-- Narration
+- No video file export and no spoken narration
+- No Cloudflare deployment
+- SMB, RDP (apart from the BlueKeep lesson), BGP, VPN, PrintNightmare, Spring4Shell, and Zerologon are not reviewed lessons yet
+- Class pictures are not individually verified reconstructions
