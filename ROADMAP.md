@@ -1,17 +1,13 @@
 # Roadmap
 
-## 0.7 — done
+## 0.8 — done
 
-Distinct class templates, validation, internal diagrams, and information-only fallback.
+Environment-specific labels, content-based pacing, three reading levels, follow-camera, synthetic defender notes, and the added reviewed lessons.
 
-## 0.8 — done in this tree
+## 0.9 — done in this tree
 
-Environment-specific labels when the advisory supports them, content-based pacing, three reading levels, follow-camera with a manual hold, synthetic defender notes, and reviewed lessons for ICMP, ARP, DHCP, Shellshock, NAT, SMTP, IPv6, QUIC, FTP, LDAP, and BlueKeep.
-
-## 0.9
-
-A recording that writes a playable file, or no export control. A Cloudflare Worker source for NVD, not a production deploy. More reviewed lessons only where a primary source is in hand.
+A WebM the page can play back, a WebVTT download, and an undeployed Worker file for NVD. No narration and no production deploy.
 
 ## 1.0
 
-The above, with the test suite and the production build as the release gate. Not a deploy to a live Cloudflare project.
+Not started. Still open: full-length export, spoken audio only if it is actually mixed into the file, browser checks in Actions, and the remaining reviewed lessons. Not a deploy to a live Cloudflare project.

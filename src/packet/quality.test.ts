@@ -9,6 +9,7 @@ import { fetchNvdRecord, parseNvdBody } from "./nvd-fetch.ts";
 import { maxVisualGap } from "./pacing.ts";
 import { getScenario } from "./scenarios.ts";
 import { resolveQuery } from "./search.ts";
+import { webvtt } from "./subtitles.ts";
 import { TEMPLATES, scenarioFingerprint } from "./templates.ts";
 import type { CveRecord } from "./types.ts";
 
@@ -190,6 +191,19 @@ describe("catalog", () => {
       assert.ok(maxVisualGap(scenario!) <= 8, `${id} gap ${maxVisualGap(scenario!)}`);
       assert.ok(scenario!.citations.length > 0);
     }
+  });
+});
+
+describe("subtitles", () => {
+  it("writes a WebVTT track whose cues change with the reading level", () => {
+    const heart = getScenario("heartbleed")!;
+    const beginner = webvtt(heart, "beginner", false);
+    const middle = webvtt(heart, "intermediate", false);
+    const advanced = webvtt(heart, "advanced", true);
+    assert.match(beginner, /^WEBVTT/);
+    assert.match(beginner, /-->/);
+    assert.notEqual(beginner, middle);
+    assert.notEqual(middle, advanced);
   });
 });
 

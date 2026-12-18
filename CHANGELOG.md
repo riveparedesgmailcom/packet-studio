@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- WebM export of the first 16 seconds of the lesson at 4×, in 16:9 or 9:16, with burned-in captions. The page plays the file back. There is no spoken track and no MP4.
+- A WebVTT download uses the selected reading level and language.
+- `workers/nvd.js` is an undeployed Cloudflare Worker sketch for caching NVD. Nothing was published.
+
 ## 0.8.0
 
 - Class pictures stay conceptual. When an advisory names an environment (web server, local application, Windows, or Linux), labels, the first event, and the confidence change to source-supported. Generic advisories stay identical, so the 100-CVE fingerprint check still holds.
