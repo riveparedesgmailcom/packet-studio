@@ -1,47 +1,25 @@
 # Packet Studio — Project Status
 
-**Version:** 0.3.0
+**Version:** 0.4.0
 **Date:** 2026-12-18
-**Status:** Fixed verified defects from review. Improved search, timelines, packet lifecycle, and inspector.
+**Status:** Exact search is in the repo. The long-form lesson player is the current studio build.
 
-## Completed in v0.3
-- Fixed search matching:
-  - CVE-2017-0144 / EternalBlue now maps correctly
-  - Kerberos maps to its own scenario
-  - CVE-2021-44228 / Log4Shell requires proper match (no false positives)
-  - Unsupported searches show a clear "no matching scenario" message instead of silently defaulting to TCP
-- Dynamic scenario durations (no fixed 8-second timeline)
-- Heartbleed and Log4Shell timelines extended so Impact stage is reached
-- Packets disappear after delivery (no longer remain overlaid on destination)
-- Longer packet labels (less aggressive truncation)
-- Improved packet inspector with explanation text
-- Added EternalBlue (CVE-2017-0144) and Kerberos scenarios
-- Speed options include 0.25x
-- Build verified
+## v0.4
+- `src/search.ts` matches a CVE only as a whole identifier. `CVE-2021-442280` is not Log4Shell. `CVE-2014-01600` is not Heartbleed.
+- `handshake` alone is ambiguous (TCP, TLS, SSH). It does not open the TCP lesson.
+- `SSH handshake` resolves to SSH, not TCP. `Kerberos` stays Kerberos.
+- Unknown phrases return unsupported. Nothing is silently replaced with TCP.
+- Regression tests live in `src/search.test.ts`. Run `npm test`.
+- `package.json` version is 0.4.0.
 
-## Previous (v0.2)
-- Six base scenarios, stage bar, sequence view, responsive UI
+## Still short in this Vite tree
+The scenarios inside `src/App.tsx` are still the shorter reviewed set. The lesson player with 45–66 second Heartbleed, Log4Shell, and EternalBlue stories, multi-hop routing, NVD class lookup, English/Spanish, and the packet inspector is the studio build from this session. Those modules are not all copied into this repository yet.
 
-## Next Priorities
-- Refactor into modules (engine, scenarios, services)
-- Professional device icons and better routing
-- Automatic CVE data retrieval (NVD)
-- Full Wireshark-style inspector
-- More protocols and CVEs
-- Video export and Cloudflare deployment
-
-## Known Limitations
-- Scenarios still hardcoded in App.tsx
-- Simple circle devices (not yet professional icons)
-- No external APIs yet
-- Sequence view is basic
-
-## How to Run Locally
-```bash
-git pull
-npm install
-npm run dev
-```
+## Not done
+- Cloudflare deploy
+- Video export
+- Full protocol catalog
+- Individually reviewed lessons for every CVE
 
 ## GitHub
 https://github.com/riveparedesgmailcom/packet-studio
