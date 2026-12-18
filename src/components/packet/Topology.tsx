@@ -1,19 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  AppWindow,
+  Box,
+  Cloud,
+  Cpu,
   Database,
+  FolderTree,
   Globe,
   KeyRound,
   Maximize2,
   Minimize2,
   Minus,
   Monitor,
+  Package,
   Plus,
   RotateCcw,
   Router,
   Server,
   Shield,
+  Waypoints,
 } from "lucide-react";
-import type { Device, DeviceKind, Overlay, PacketSpec, Scenario } from "../../packet/types";
+import type { Device, DeviceKind, Diagram, Overlay, PacketSpec, Scenario } from "../../packet/types";
 import { heading, pointAlong, shortestPath, type Point } from "../../packet/routing";
 import { progressOf } from "../../packet/timeline";
 import { stepScale } from "../../packet/viewport";
@@ -26,6 +33,13 @@ const ICONS: Record<DeviceKind, typeof Monitor> = {
   dns: Globe,
   directory: KeyRound,
   database: Database,
+  browser: AppWindow,
+  process: Cpu,
+  cloud: Cloud,
+  container: Box,
+  file: FolderTree,
+  api: Waypoints,
+  dependency: Package,
 };
 
 const TONE = {
@@ -49,18 +63,26 @@ export function Topology({
   overlay,
   selectedId,
   onSelect,
+  diagram,
+  es = false,
+  focus,
 }: {
   scenario: Scenario;
   time: number;
   overlay: Overlay;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  diagram?: Diagram;
+  es?: boolean;
+  focus?: string;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [full, setFull] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
     const node = frame.current;
@@ -98,6 +120,14 @@ export function Topology({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setReduceMotion(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+
   const visible = scenario.packets.filter((packet) => {
     const u = progressOf(packet, time);
     return u >= 0 && u < 1;
@@ -110,19 +140,30 @@ export function Topology({
     if (u > 0.82) hot.add(packet.to);
   }
 
+  const selected = scenario.packets.find((packet) => packet.id === selectedId) ?? null;
+  const route = selected ? pointsFor(scenario, selected.from, selected.to) : null;
+  const focused = scenario.devices.find((device) => device.id === focus);
+  const shiftX = focused ? (50 - focused.x) * 3.4 : 0;
+  const shiftY = focused ? (50 - focused.y) * 2.4 : 0;
+  const focusScale = focused ? 1.08 : 1;
+
   return (
     <div
       ref={frame}
-      className="relative h-full min-h-[420px] overflow-hidden bg-bg [&:fullscreen]:h-screen [&:fullscreen]:min-h-0"
+      className="relative h-full min-h-[420px] overflow-hidden bg-bg bg-[radial-gradient(circle_at_1px_1px,rgba(36,52,68,0.55)_1px,transparent_0)] bg-[size:22px_22px] [&:fullscreen]:h-screen [&:fullscreen]:min-h-0"
     >
       <div
         className="absolute inset-0 origin-center touch-none"
-        style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}
+        style={{
+          transform: `translate(${pan.x + shiftX}px, ${pan.y + shiftY}px) scale(${scale * focusScale})`,
+          transition: dragging || reduceMotion ? "none" : "transform 0.55s ease",
+        }}
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           const target = event.target as HTMLElement;
           if (target.closest("button, a, aside")) return;
           drag.current = { x: event.clientX, y: event.clientY, px: pan.x, py: pan.y };
+          setDragging(true);
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={(event) => {
@@ -132,9 +173,11 @@ export function Topology({
         }}
         onPointerUp={() => {
           drag.current = null;
+          setDragging(false);
         }}
         onPointerCancel={() => {
           drag.current = null;
+          setDragging(false);
         }}
       >
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -155,6 +198,16 @@ export function Topology({
             />
           );
         })}
+        {route && route.length > 1 && (
+          <polyline
+            points={route.map((point) => `${point.x},${point.y}`).join(" ")}
+            fill="none"
+            stroke="var(--color-primary)"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
       </svg>
 
       {scenario.devices.map((device) => (
@@ -172,7 +225,7 @@ export function Topology({
         />
       ))}
 
-      {overlay !== "none" && <OverlayCard overlay={overlay} />}
+      {diagram ? <DiagramCard diagram={diagram} es={es} /> : overlay !== "none" && <OverlayCard overlay={overlay} />}
       </div>
       <div className="absolute top-3 left-3 z-10 flex items-center gap-1">
         <button
@@ -277,6 +330,28 @@ function Flight({
         aria-hidden="true"
       />
     </button>
+  );
+}
+
+function DiagramCard({ diagram, es }: { diagram: Diagram; es: boolean }) {
+  const tone = {
+    ok: "border-primary text-primary",
+    bad: "border-danger text-danger",
+    hot: "border-warning text-warning",
+    idle: "border-line text-muted",
+  } as const;
+  return (
+    <aside className="absolute right-3 bottom-3 w-64 rounded-xl border border-line bg-surface/95 p-3">
+      <p className="text-xs font-medium text-fg">{es ? diagram.titleEs : diagram.title}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">{es ? diagram.noteEs : diagram.note}</p>
+      <div className="mt-2 grid grid-cols-2 gap-1">
+        {diagram.cells.map((cell) => (
+          <div key={cell.label} className={`rounded-md border px-2 py-2 text-center text-xs ${tone[cell.state]}`}>
+            {cell.label}
+          </div>
+        ))}
+      </div>
+    </aside>
   );
 }
 

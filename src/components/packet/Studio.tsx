@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { conceptualScenario, classifyWeakness } from "../../packet/classify";
+import { conceptualScenario, classifyWeakness, informationOnlyScenario } from "../../packet/classify";
 import { lookupCve } from "../../packet/nvd";
 import { getScenario, SCENARIOS } from "../../packet/scenarios";
 import { LABELS, resolveQuery, type Resolve } from "../../packet/search";
+import { classFromPhrase, classOverview } from "../../packet/templates";
 import { activeBeat, beatIndex, progressOf, stageNames } from "../../packet/timeline";
 import type { CveRecord, Scenario } from "../../packet/types";
 import { Topology } from "./Topology";
@@ -12,6 +13,19 @@ type Lang = "en" | "es";
 type View = "network" | "sequence" | "internal";
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
+
+function pictureLimits(scenario: Scenario, es: boolean): string {
+  if (es && scenario.limitsEs) return scenario.limitsEs;
+  if (!es && scenario.limits) return scenario.limits;
+  if (scenario.confidence === "reviewed") {
+    return es
+      ? "Lección revisada a partir de los documentos citados. Los campos sintéticos no son una captura."
+      : "Reviewed from the cited documents. Synthetic fields are not a packet capture.";
+  }
+  return es
+    ? "Esta imagen no reconstruye el tráfico de un CVE concreto."
+    : "This picture is not a reconstruction of one CVE’s traffic.";
+}
 
 export function Studio() {
   const [query, setQuery] = useState("");
@@ -89,6 +103,13 @@ export function Studio() {
       if (found) openScenario(found);
       return;
     }
+    if (result.kind === "unsupported") {
+      const classId = classFromPhrase(raw);
+      if (classId) {
+        openScenario(classOverview(classId));
+        return;
+      }
+    }
     setPlaying(false);
     setNotice(result);
     setRecord(null);
@@ -102,14 +123,15 @@ export function Studio() {
         return;
       }
       setRecord(looked.record);
-      const weakness = classifyWeakness(looked.record.cwes);
-      if (weakness && looked.record.description) {
-        setScenario(conceptualScenario(looked.record, weakness));
-        setTime(0);
-        setPlaying(false);
-        setSelectedId(null);
-        setView("network");
-      }
+      const weakness = classifyWeakness(looked.record.cwes, looked.record.description);
+      const next = weakness
+        ? conceptualScenario(looked.record, weakness)
+        : informationOnlyScenario(looked.record);
+      setScenario(next);
+      setTime(0);
+      setPlaying(false);
+      setSelectedId(null);
+      setView("network");
     } catch {
       setLookupError("Lookup failed. Library lessons still work offline.");
     } finally {
@@ -148,7 +170,7 @@ export function Studio() {
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
         <div className="min-w-36">
           <p className="font-mono text-xs tracking-widest text-primary">PACKET STUDIO</p>
-          <p className="text-sm text-muted">0.6 · educational</p>
+          <p className="text-sm text-muted">0.7 · educational</p>
         </div>
         <form
           className="flex min-w-0 flex-1 gap-2"
@@ -221,14 +243,33 @@ export function Studio() {
             {stage}
           </button>
         ))}
-        <span className="ml-auto shrink-0 self-center rounded-md border border-line px-2 py-1 text-xs text-muted">
+        <span
+          className={
+            "ml-auto shrink-0 self-center rounded-md border px-2 py-1 text-xs " +
+            (scenario.confidence === "reviewed"
+              ? "border-primary text-primary"
+              : scenario.confidence === "generated"
+                ? "border-info text-info"
+                : scenario.confidence === "conceptual"
+                  ? "border-warning text-warning"
+                  : "border-line text-muted")
+          }
+        >
           {scenario.confidence === "reviewed"
             ? es
-              ? "Revisado a mano"
-              : "Manually reviewed"
-            : es
-              ? "Generado desde la clase"
-              : "Generated from class"}
+              ? "Verificado"
+              : "Verified"
+            : scenario.confidence === "generated"
+              ? es
+                ? "Con fuentes"
+                : "Source-supported"
+              : scenario.confidence === "conceptual"
+                ? es
+                  ? "Conceptual"
+                  : "Conceptual"
+                : es
+                  ? "Solo información"
+                  : "Information only"}
         </span>
       </div>
 
@@ -263,6 +304,9 @@ export function Studio() {
                 scenario={scenario}
                 time={time}
                 overlay={beat?.overlay ?? "none"}
+                diagram={beat?.diagram}
+                focus={beat?.focus}
+                es={es}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
               />
@@ -273,7 +317,10 @@ export function Studio() {
                 <Topology
                   scenario={scenario}
                   time={time}
-                  overlay={beat?.overlay && beat.overlay !== "none" ? beat.overlay : "memory-ok"}
+                  overlay={beat?.overlay ?? "none"}
+                  diagram={beat?.diagram}
+                  focus={beat?.focus}
+                  es={es}
                   selectedId={selectedId}
                   onSelect={setSelectedId}
                 />
@@ -285,6 +332,10 @@ export function Studio() {
 
         <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
           <p className="text-sm leading-relaxed text-muted">{es ? scenario.summaryEs : scenario.summary}</p>
+          <details className="text-xs text-muted">
+            <summary className="cursor-pointer text-fg">{es ? "Por qué esta imagen" : "Why this picture"}</summary>
+            <p className="mt-2 leading-relaxed">{pictureLimits(scenario, es)}</p>
+          </details>
           <div>
             <h2 className="text-xs tracking-wide text-primary">{beat ? (es ? beat.titleEs : beat.title) : ""}</h2>
             <p className="mt-1 text-sm leading-relaxed text-fg">{body}</p>

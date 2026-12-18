@@ -1,19 +1,18 @@
 # Changelog
 
-## 0.6.0 — 2026-12-18
+## 0.7.0
 
-- Topology zoom (buttons, wheel, `+` / `-`), drag to pan, `0` to reset, `f` for fullscreen.
-- Viewport scale is clamped. `npm test` covers that clamp.
-- GitHub Actions runs `npm test` on push.
+- Replaced the one-packet “Untrusted input” class animation with 20 distinct educational templates.
+- Unmapped CVEs no longer keep the previous lesson or invent traffic. They show the advisory as information only.
+- Class names open the matching conceptual picture. The label stays Conceptual, not Verified.
+- Camera focus, an internal diagram, and a highlighted path follow the active stage.
+- Tests cover 100 synthetic CVE records and fail if two classes share a topology, stage list, or event sequence.
 
-## 0.5.0 — 2026-12-18
+## 0.6.0
 
-- Replaced the short prototype with the studio player.
-- Reviewed lessons: Heartbleed 66s, Log4Shell 56s, EternalBlue 52s, TCP, HTTP, DNS, TLS, SSH, Kerberos.
-- Exact CVE matching. `CVE-2021-442280` is not Log4Shell. `CVE-2014-01600` is not Heartbleed. `SSH handshake` is not TCP. A bare `handshake` stays ambiguous.
-- Multi-hop routing. Packets disappear on arrival. No "impact" packet on Heartbleed.
-- English and Spanish. Packet inspector. NVD lookup for CVEs outside the reviewed library, labeled when the picture is only a class model.
+- Zoom, pan, and fullscreen on the topology.
+- Added CHANGELOG, ROADMAP, TEST_RESULTS, KNOWN_ISSUES, and a GitHub Actions test workflow.
 
-## 0.4.0
+## 0.5.0
 
-- Exact search helper landed beside the short prototype. The player itself was still the short build.
+- Committed the studio engine: long reviewed lessons, exact search, routing, bilingual inspector, and NVD lookup.

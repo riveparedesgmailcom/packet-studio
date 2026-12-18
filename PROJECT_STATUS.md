@@ -1,32 +1,25 @@
 # Packet Studio — Project Status
 
-**Version:** 0.6.0
+**Version:** 0.7.0
 **Date:** 2026-12-18
-**Commit line:** `main` renders `src/components/packet/Studio.tsx`.
+**Commit line:** dynamic class visualizations replace the single generic animation.
 
 ## In the repository
 
-- `src/packet/search.ts` — exact CVE identifiers, exact aliases, ambiguous handshake, no silent substitution
-- `src/packet/scenarios.ts` — reviewed lessons: Heartbleed (66s), Log4Shell (56s), EternalBlue (52s), TCP, HTTP, DNS, TLS, SSH, Kerberos
-- `src/packet/routing.ts` — multi-hop paths and point-along interpolation
-- `src/packet/timeline.ts` — packets visible only while in flight
-- `src/packet/nvd.ts` — NVD 2.0 lookup for a well-formed CVE that is not in the reviewed library
-- `src/packet/classify.ts` — weakness-class model, labeled as generated, not a reconstruction of that CVE's packets
-- `src/packet/viewport.ts` — zoom scale clamped between 0.6 and 2.8
-- `src/components/packet/Studio.tsx` — playback, stages, English/Spanish, detail levels, inspector
-- `src/components/packet/Topology.tsx` — device nodes, routed packets, memory and defender overlays, zoom, pan, fullscreen
+- Reviewed lessons unchanged: Heartbleed (66s), Log4Shell (56s), EternalBlue (52s), TCP, HTTP, DNS, TLS, SSH, Kerberos
+- `src/packet/templates.ts` — 20 class models. Each has its own devices, stages, events, internal diagram, and duration
+- Unknown or unmapped CVEs stay information-only. No invented packets
+- Exact class names (`path traversal`, `memory corruption`, …) open that class picture without pretending it is a CVE
+- NVD lookup still fills a class model only when a CWE maps to one
+- Topology: device icons for browsers, processes, files, clouds, containers, and APIs; camera focus; selected-path highlight
 
 ## Tests
 
-`npm test` runs search regressions, routing/timeline checks, and the zoom clamp.
+`npm test` — search regressions, routing, viewport, and the class-template suite (100 synthetic CVE records).
 
 ## Not done
 
 - Cloudflare deploy
 - Video export
-- A reviewed lesson for every CVE
-- ARP, DHCP, ICMP, and SMB as their own lessons
-
-## GitHub
-
-https://github.com/riveparedesgmailcom/packet-studio
+- Reviewed lessons for the wider protocol and CVE catalog
+- Narration

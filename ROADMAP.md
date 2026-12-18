@@ -1,14 +1,17 @@
 # Roadmap
 
-Done through 0.6.0: exact search, reviewed lessons of at least 45 seconds for the three CVEs, routing, inspector, English/Spanish, NVD class models, zoom / pan / fullscreen, `npm test`.
+## 0.7 — done in this tree
 
-## Next
+Distinct class templates, validation, internal diagrams, and information-only fallback.
 
-- More reviewed lessons: ICMP, ARP, DHCP, then SMB as a protocol lesson distinct from EternalBlue.
-- More reviewed CVEs only when a real advisory can be staged without inventing packets. Candidates: BlueKeep, Zerologon, PrintNightmare, Spring4Shell, Shellshock. Each needs citations and a defender stage.
-- Sequence diagram that uses the same timeline as the topology.
-- GitHub Actions build (`tsc -b && vite build`) in addition to tests.
-- Cloudflare Pages later. No secrets in the client.
-- Video export later. Not a screen recording of a padded timer.
+## 0.8
 
-Out of scope until a lesson is sourced: exploit payloads, working PoCs, or traffic that was not in the cited behavior.
+Camera and layout polish across the reviewed lessons, a fuller inspector, and a defensive analyst view that stays synthetic.
+
+## 0.9
+
+Cached retrieval, a larger reviewed catalog, and a recording layout. No narration until the pictures are stable.
+
+## 1.0
+
+The above, with the test suite and the production build as the release gate. Not a deploy to a live Cloudflare project.

@@ -7,11 +7,34 @@ export type DeviceKind =
   | "firewall"
   | "dns"
   | "directory"
-  | "database";
+  | "database"
+  | "browser"
+  | "process"
+  | "cloud"
+  | "container"
+  | "file"
+  | "api"
+  | "dependency";
 
 export type Overlay = "none" | "memory-ok" | "memory-leak" | "defender" | "patched";
 
 export type Confidence = "reviewed" | "generated" | "conceptual" | "insufficient";
+
+export type DiagramState = "ok" | "bad" | "idle" | "hot";
+
+export interface DiagramCell {
+  label: string;
+  state: DiagramState;
+}
+
+export interface Diagram {
+  kind: string;
+  title: string;
+  titleEs: string;
+  note: string;
+  noteEs: string;
+  cells: DiagramCell[];
+}
 
 export interface Device {
   id: string;
@@ -57,6 +80,8 @@ export interface Beat {
   advanced?: string;
   advancedEs?: string;
   overlay?: Overlay;
+  focus?: string;
+  diagram?: Diagram;
 }
 
 export interface Citation {
@@ -77,6 +102,9 @@ export interface Scenario {
   links: [string, string][];
   beats: Beat[];
   packets: PacketSpec[];
+  templateId?: string;
+  limits?: string;
+  limitsEs?: string;
 }
 
 export interface CveRecord {
