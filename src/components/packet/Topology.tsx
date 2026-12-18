@@ -1,8 +1,14 @@
+import { useEffect, useRef, useState } from "react";
 import {
   Database,
   Globe,
   KeyRound,
+  Maximize2,
+  Minimize2,
+  Minus,
   Monitor,
+  Plus,
+  RotateCcw,
   Router,
   Server,
   Shield,
@@ -10,6 +16,7 @@ import {
 import type { Device, DeviceKind, Overlay, PacketSpec, Scenario } from "../../packet/types";
 import { heading, pointAlong, shortestPath, type Point } from "../../packet/routing";
 import { progressOf } from "../../packet/timeline";
+import { stepScale } from "../../packet/viewport";
 
 const ICONS: Record<DeviceKind, typeof Monitor> = {
   client: Monitor,
@@ -49,6 +56,48 @@ export function Topology({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const [scale, setScale] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [full, setFull] = useState(false);
+
+  useEffect(() => {
+    const node = frame.current;
+    if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      setScale((current) => stepScale(current, event.deltaY < 0 ? 1 : -1));
+    };
+    const onFull = () => setFull(document.fullscreenElement === node);
+    node.addEventListener("wheel", onWheel, { passive: false });
+    document.addEventListener("fullscreenchange", onFull);
+    return () => {
+      node.removeEventListener("wheel", onWheel);
+      document.removeEventListener("fullscreenchange", onFull);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
+      if (event.key === "+" || event.key === "=") setScale((current) => stepScale(current, 1));
+      else if (event.key === "-" || event.key === "_") setScale((current) => stepScale(current, -1));
+      else if (event.key === "0") {
+        setScale(1);
+        setPan({ x: 0, y: 0 });
+      } else if (event.key === "f" || event.key === "F") {
+        const node = frame.current;
+        if (!node) return;
+        if (document.fullscreenElement === node) void document.exitFullscreen();
+        else void node.requestFullscreen();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const visible = scenario.packets.filter((packet) => {
     const u = progressOf(packet, time);
     return u >= 0 && u < 1;
@@ -62,7 +111,32 @@ export function Topology({
   }
 
   return (
-    <div className="relative h-full min-h-[420px] overflow-hidden bg-bg">
+    <div
+      ref={frame}
+      className="relative h-full min-h-[420px] overflow-hidden bg-bg [&:fullscreen]:h-screen [&:fullscreen]:min-h-0"
+    >
+      <div
+        className="absolute inset-0 origin-center touch-none"
+        style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          const target = event.target as HTMLElement;
+          if (target.closest("button, a, aside")) return;
+          drag.current = { x: event.clientX, y: event.clientY, px: pan.x, py: pan.y };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const start = drag.current;
+          if (!start) return;
+          setPan({ x: start.px + event.clientX - start.x, y: start.py + event.clientY - start.y });
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+      >
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {scenario.links.map(([a, b]) => {
           const da = scenario.devices.find((device) => device.id === a);
@@ -99,6 +173,50 @@ export function Topology({
       ))}
 
       {overlay !== "none" && <OverlayCard overlay={overlay} />}
+      </div>
+      <div className="absolute top-3 left-3 z-10 flex items-center gap-1">
+        <button
+          type="button"
+          aria-label="Zoom out"
+          className="rounded-md border border-line bg-surface p-1.5 text-fg"
+          onClick={() => setScale((current) => stepScale(current, -1))}
+        >
+          <Minus className="size-3.5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Reset view"
+          className="rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs text-muted"
+          onClick={() => {
+            setScale(1);
+            setPan({ x: 0, y: 0 });
+          }}
+        >
+          <RotateCcw className="mr-1 inline size-3" aria-hidden="true" />
+          {Math.round(scale * 100)}%
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom in"
+          className="rounded-md border border-line bg-surface p-1.5 text-fg"
+          onClick={() => setScale((current) => stepScale(current, 1))}
+        >
+          <Plus className="size-3.5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={full ? "Exit fullscreen" : "Fullscreen"}
+          className="rounded-md border border-line bg-surface p-1.5 text-fg"
+          onClick={() => {
+            const node = frame.current;
+            if (!node) return;
+            if (document.fullscreenElement === node) void document.exitFullscreen();
+            else void node.requestFullscreen();
+          }}
+        >
+          {full ? <Minimize2 className="size-3.5" aria-hidden="true" /> : <Maximize2 className="size-3.5" aria-hidden="true" />}
+        </button>
+      </div>
     </div>
   );
 }

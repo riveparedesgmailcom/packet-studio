@@ -148,7 +148,7 @@ export function Studio() {
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
         <div className="min-w-36">
           <p className="font-mono text-xs tracking-widest text-primary">PACKET STUDIO</p>
-          <p className="text-sm text-muted">0.5 · educational</p>
+          <p className="text-sm text-muted">0.6 · educational</p>
         </div>
         <form
           className="flex min-w-0 flex-1 gap-2"
