@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import './App.css';
+import { resolveQuery } from './search';
 
 interface Device {
   id: string;
@@ -174,22 +175,9 @@ const scenarios: Record<string, Scenario> = {
 };
 
 function matchScenario(q: string): Scenario | null {
-  const lower = q.toLowerCase().trim();
-  if (!lower) return null;
-
-  // Exact CVE matches first
-  if (lower.includes('cve-2017-0144') || lower.includes('2017-0144') || lower.includes('eternalblue')) return scenarios.eternalblue;
-  if (lower.includes('cve-2014-0160') || lower.includes('2014-0160') || lower.includes('heartbleed')) return scenarios.heartbleed;
-  if (lower.includes('cve-2021-44228') || (lower.includes('44228') && lower.includes('log4')) || lower.includes('log4shell') || lower.includes('log4j')) return scenarios.log4shell;
-
-  // Protocols / concepts
-  if (lower.includes('kerberos')) return scenarios.kerberos;
-  if (lower.includes('dns')) return scenarios.dns;
-  if (lower.includes('tls') || lower.includes('https')) return scenarios.tls;
-  if (lower.includes('http')) return scenarios.http;
-  if (lower.includes('tcp') || lower.includes('handshake')) return scenarios.tcp;
-
-  return null; // No silent fallback
+  const result = resolveQuery(q);
+  if (result.kind !== "scenario") return null;
+  return scenarios[result.id] ?? null;
 }
 
 function App() {
@@ -267,8 +255,8 @@ function App() {
         </header>
         <div className="not-found">
           <h2>No matching scenario found</h2>
-          <p>Try a supported CVE (CVE-2017-0144, CVE-2014-0160, CVE-2021-44228) or protocol (TCP, HTTP, DNS, TLS, Kerberos).</p>
-          <p className="note">More scenarios and automatic CVE generation coming in future versions.</p>
+          <p>Nothing was substituted. CVE identifiers must match exactly. A bare handshake query is ambiguous (TCP, TLS, or SSH).</p>
+          <p className="note">Reviewed lessons: TCP, HTTP, DNS, TLS, Kerberos, Heartbleed, Log4Shell, EternalBlue.</p>
         </div>
       </div>
     );
@@ -280,7 +268,7 @@ function App() {
         <div className="logo">Packet Studio</div>
         <form onSubmit={handleSearch} className="search">
           <input
-            placeholder="Search CVE, protocol, or concept (CVE-2017-0144, Kerberos, DNS…)"
+            placeholder="Search CVE, protocol, or concept (CVE-2017-0144, Kerberos, DNS)"
             value={query}
             onChange={e => setQuery(e.target.value)}
           />
@@ -326,7 +314,7 @@ function App() {
 
               {activeEvents.map((ev, i) => {
                 const progress = packetProgress(ev);
-                if (progress >= 1) return null; // Disappear after arrival
+                if (progress >= 1) return null;
                 const from = getDevice(ev.from), to = getDevice(ev.to);
                 if (!from || !to) return null;
                 const x = from.x + (to.x - from.x) * progress;
@@ -335,7 +323,7 @@ function App() {
                   <g key={i} onClick={() => setSelected(ev)} style={{ cursor: 'pointer' }}>
                     <circle cx={x} cy={y} r="14" fill={ev.color} />
                     <text x={x} y={y + 4} textAnchor="middle" fill="#fff" fontSize="9" fontWeight="bold">
-                      {ev.label.length > 12 ? ev.label.slice(0, 10) + '…' : ev.label}
+                      {ev.label.length > 12 ? ev.label.slice(0, 10) + '\u2026' : ev.label}
                     </text>
                   </g>
                 );
@@ -354,7 +342,7 @@ function App() {
               </div>
               {activeEvents.map((ev, i) => (
                 <div key={i} className="seq-event" style={{ opacity: Math.min(1, packetProgress(ev) + 0.3) }}>
-                  <span style={{ color: ev.color }}>{ev.from} → {ev.to}: {ev.label}</span>
+                  <span style={{ color: ev.color }}>{ev.from} \u2192 {ev.to}: {ev.label}</span>
                 </div>
               ))}
             </div>
@@ -380,15 +368,15 @@ function App() {
           <div className="description">
             <h3>About</h3>
             <p>{current.description}</p>
-            <p className="note">Educational visualization only. Conceptual — not a real exploit or capture.</p>
+            <p className="note">Educational visualization only. Conceptual \u2014 not a real exploit or capture.</p>
           </div>
 
           {selected && (
             <div className="inspector">
               <h3>Packet Inspector</h3>
               <p><strong>Label:</strong> {selected.label}</p>
-              <p><strong>From:</strong> {selected.from} → <strong>To:</strong> {selected.to}</p>
-              <p><strong>Stage:</strong> {selected.stage || '—'}</p>
+              <p><strong>From:</strong> {selected.from} \u2192 <strong>To:</strong> {selected.to}</p>
+              <p><strong>Stage:</strong> {selected.stage || '\u2014'}</p>
               <p><strong>Explanation:</strong> {selected.explanation || 'Synthetic educational event.'}</p>
               <p className="note">Synthetic educational packet. Not a real capture.</p>
             </div>
@@ -398,7 +386,7 @@ function App() {
         </aside>
       </main>
 
-      <footer>Packet Studio v0.3 — Interactive Cybersecurity Education</footer>
+      <footer>Packet Studio v0.4 \u2014 Interactive Cybersecurity Education</footer>
     </div>
   );
 }
