@@ -227,7 +227,7 @@ export function Topology({
 
       {diagram ? <DiagramCard diagram={diagram} es={es} /> : overlay !== "none" && <OverlayCard overlay={overlay} />}
       </div>
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-1">
+      <div className="absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-lg bg-bg/80 p-1">
         <button
           type="button"
           aria-label="Zoom out"
