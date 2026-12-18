@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Level } from "../../packet/levels";
 import { paintFrame } from "../../packet/paint";
 import { webvtt } from "../../packet/subtitles";
@@ -16,7 +16,11 @@ export function RecordClip({ scenario, level, es }: { scenario: Scenario; level:
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aspect, setAspect] = useState<"16:9" | "9:16">("16:9");
-  const mime = mimeType();
+  const [mime, setMime] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMime(mimeType());
+  }, []);
 
   const downloadVtt = () => {
     const blob = new Blob([webvtt(scenario, level, es)], { type: "text/vtt" });

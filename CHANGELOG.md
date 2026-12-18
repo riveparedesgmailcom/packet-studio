@@ -2,7 +2,7 @@
 
 ## 0.9.0
 
-- WebM export of the first 16 seconds of the lesson at 4×, in 16:9 or 9:16, with burned-in captions. The page plays the file back. There is no spoken track and no MP4.
+- WebM export of the first 16 seconds of the lesson at 4×, in 16:9 or 9:16, with burned-in captions. The page plays the file back. There is no spoken track and no MP4. The record controls appear after load so server HTML matches the client.
 - A WebVTT download uses the selected reading level and language.
 - `workers/nvd.js` is an undeployed Cloudflare Worker sketch for caching NVD. Nothing was published.
 
