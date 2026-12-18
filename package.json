@@ -1,25 +1,28 @@
 {
   "name": "packet-studio",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/search.test.ts"
+    "test": "node --experimental-strip-types --test src/search.test.ts src/packet/routing.test.ts"
   },
   "dependencies": {
+    "lucide-react": "^0.510.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.97.0",
+    "tailwindcss": "^4.3.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.3"
   }

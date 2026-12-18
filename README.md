@@ -1,27 +1,27 @@
 # Packet Studio
 
-Interactive cybersecurity education platform for visualizing network protocols, CVEs, and threat hunting through animated packet exchanges.
+Interactive, defensive cybersecurity lessons. Each reviewed scenario is a timed sequence of stages: a topology with device icons, packets that travel real hops and disappear on arrival, a stage list, and a packet inspector. English and Spanish.
 
-Inspired by [Protocol Explorer](https://protocolexplorer.org).
+Version **0.5.0**. `npm run dev` renders `src/components/packet/Studio.tsx`. This is not the short prototype.
 
-## Features (v0.1)
-- Dark navy professional UI
-- SVG network topology with animated packets
-- Search for CVE / protocol / concept
-- Starter scenarios: TCP handshake, HTTP, Heartbleed (CVE-2014-0160)
-- Playback controls and basic packet inspector
-- Fully offline-capable static demo
+## What is in this tree
 
-## Quick Start
+- Exact search (`src/packet/search.ts`): CVE identifiers must be `CVE-YEAR-` plus 4–7 digits. `CVE-2021-442280` is not Log4Shell. `CVE-2014-01600` is not Heartbleed. `SSH handshake` is not TCP. A bare `handshake` stays ambiguous.
+- Reviewed lessons (`src/packet/scenarios.ts`): TCP, HTTP, DNS, TLS, SSH, Kerberos, Heartbleed (66s), Log4Shell (56s), EternalBlue (52s).
+- Routing (`src/packet/routing.ts`) and timeline (`src/packet/timeline.ts`): multi-hop paths; a packet is visible only while it is in flight.
+- NVD lookup (`src/packet/nvd.ts`) for a well-formed CVE that is not in the reviewed library. Unknown weaknesses become a labeled class model (`src/packet/classify.ts`) or an insufficient result. No invented packet capture and no exploit content.
+- Inspector, playback, stage seek, and speeds in `Studio.tsx`.
+
+## Run
+
 ```bash
 npm install
+npm test
 npm run dev
 ```
 
-Open http://localhost:5173 and try searching for "Heartbleed", "TCP", or "HTTP".
+## Not in this version
 
-## Roadmap
-See PROJECT_STATUS.md for current progress and next phases (full CVE pipeline, sequence diagrams, video export, Cloudflare Pages, etc.).
+Cloudflare deploy, video export, a reviewed lesson for every CVE, zoom / pan / fullscreen. See `PROJECT_STATUS.md`.
 
-## License
-Educational open-source project. Conceptual visualizations only — no exploits or offensive content.
+Educational visualizations only. Fields marked synthetic are not captures.
