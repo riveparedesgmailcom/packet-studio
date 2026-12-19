@@ -21,7 +21,7 @@ import {
   Waypoints,
 } from "lucide-react";
 import type { Device, DeviceKind, Diagram, Overlay, PacketSpec, Scenario } from "../../packet/types";
-import { heading, pointAlong, segmentIndex, shortestPath, type Point } from "../../packet/routing";
+import { curveBetween, heading, pathPoints, pointAlong, segmentIndex, shortestPath, type Point } from "../../packet/routing";
 import { progressOf } from "../../packet/timeline";
 import { stepScale } from "../../packet/viewport";
 import { focusShift, frameOffset, resetCamera, takeManualControl } from "../../packet/camera";
@@ -50,12 +50,16 @@ const TONE = {
   danger: "bg-danger text-bg",
 } as const;
 
-function pointsFor(scenario: Scenario, from: string, to: string): Point[] {
+function anchorsFor(scenario: Scenario, from: string, to: string): Point[] {
   const path = shortestPath(scenario.links, from, to) ?? [from, to];
   return path.map((id) => {
     const device = scenario.devices.find((item) => item.id === id);
     return { x: device?.x ?? 50, y: device?.y ?? 50 };
   });
+}
+
+function pointsFor(scenario: Scenario, from: string, to: string): Point[] {
+  return pathPoints(anchorsFor(scenario, from, to));
 }
 
 export function Topology({
@@ -184,11 +188,11 @@ export function Topology({
   const hotEdges = new Set<string>();
   for (const packet of visible) {
     const ids = shortestPath(scenario.links, packet.from, packet.to) ?? [packet.from, packet.to];
-    const pts = ids.map((id) => {
+    const hops = ids.map((id) => {
       const device = scenario.devices.find((item) => item.id === id);
       return { x: device?.x ?? 50, y: device?.y ?? 50 };
     });
-    const index = segmentIndex(pts, progressOf(packet, time));
+    const index = segmentIndex(hops, progressOf(packet, time));
     const a = ids[index];
     const b = ids[index + 1];
     if (a && b) hotEdges.add(a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -241,15 +245,16 @@ export function Topology({
           const da = scenario.devices.find((device) => device.id === a);
           const db = scenario.devices.find((device) => device.id === b);
           if (!da || !db) return null;
+          const samples = curveBetween({ x: da.x, y: da.y }, { x: db.x, y: db.y });
+          const hot = hotEdges.has(a < b ? `${a}|${b}` : `${b}|${a}`);
           return (
-            <line
+            <polyline
               key={`${a}-${b}`}
-              x1={da.x}
-              y1={da.y}
-              x2={db.x}
-              y2={db.y}
-              stroke={hotEdges.has(a < b ? `${a}|${b}` : `${b}|${a}`) ? "var(--color-primary)" : "var(--color-line)"}
-              strokeWidth={hotEdges.has(a < b ? `${a}|${b}` : `${b}|${a}`) ? "1.15" : "0.55"}
+              points={samples.map((point) => `${point.x},${point.y}`).join(" ")}
+              fill="none"
+              stroke={hot ? "var(--color-primary)" : "var(--color-line)"}
+              strokeWidth={hot ? "1.15" : "0.55"}
+              strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />
           );

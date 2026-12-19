@@ -5,8 +5,10 @@ import { focusShift, frameOffset, resetCamera, takeManualControl } from "./camer
 import { conceptualScenario } from "./classify.ts";
 import { explanation } from "./levels.ts";
 import { createLookupGate } from "./lookup-gate.ts";
-import { fetchNvdRecord, parseNvdBody } from "./nvd-fetch.ts";
+import { fetchNvdRecord, nvdEndpoint, parseNvdBody } from "./nvd-fetch.ts";
+import { exportWindow, frameCount, narrationScript } from "./export-plan.ts";
 import { maxVisualGap } from "./pacing.ts";
+import { curveBetween } from "./routing.ts";
 import { getScenario } from "./scenarios.ts";
 import { resolveQuery } from "./search.ts";
 import { webvtt } from "./subtitles.ts";
@@ -207,6 +209,11 @@ describe("catalog", () => {
     assert.deepEqual(resolveQuery("FTP"), { kind: "scenario", id: "ftp" });
     assert.deepEqual(resolveQuery("LDAP"), { kind: "scenario", id: "ldap" });
     assert.deepEqual(resolveQuery("CVE-2019-0708"), { kind: "scenario", id: "bluekeep" });
+    assert.deepEqual(resolveQuery("SMB"), { kind: "scenario", id: "smb" });
+    assert.deepEqual(resolveQuery("IPsec"), { kind: "scenario", id: "ipsec" });
+    assert.deepEqual(resolveQuery("DNS over HTTPS"), { kind: "scenario", id: "doh" });
+    assert.deepEqual(resolveQuery("WebSocket"), { kind: "scenario", id: "websocket" });
+    assert.deepEqual(resolveQuery("CVE-2020-1472"), { kind: "scenario", id: "zerologon" });
     assert.equal(getScenario("bluekeep")?.confidence, "reviewed");
     assert.equal(getScenario("bluekeep")?.packets.some((packet) => /craft|payload|exploit/i.test(packet.label)), false);
     assert.equal(getScenario("shellshock")?.confidence, "reviewed");
@@ -214,7 +221,7 @@ describe("catalog", () => {
     assert.ok((getScenario("dhcp")?.packets.length ?? 0) >= 4);
     assert.ok(maxVisualGap(getScenario("icmp")!) <= 8);
     assert.ok(maxVisualGap(getScenario("shellshock")!) <= 8);
-    for (const id of ["nat", "smtp", "ipv6", "quic", "ftp", "ldap", "bluekeep"]) {
+    for (const id of ["nat", "smtp", "ipv6", "quic", "ftp", "ldap", "bluekeep", "smb", "ipsec", "doh", "websocket", "zerologon"]) {
       const scenario = getScenario(id);
       assert.ok(scenario, id);
       assert.equal(scenario!.confidence, "reviewed");
@@ -224,6 +231,26 @@ describe("catalog", () => {
   });
 });
 
+describe("export", () => {
+  it("covers the whole lesson unless a stage or range is requested", () => {
+    const heart = getScenario("heartbleed")!;
+    const full = exportWindow(heart, { scope: "lesson", speed: 1, fps: 30 });
+    assert.equal(full.start, 0);
+    assert.equal(full.end, heart.duration);
+    const stage = exportWindow(heart, { scope: "stage", stage: heart.beats[0]!.stage, speed: 1, fps: 30 });
+    assert.equal(stage.start, heart.beats[0]!.t);
+    assert.ok(stage.end < heart.duration);
+    const range = exportWindow(heart, { scope: "range", rangeStart: 10, rangeEnd: 18, speed: 1, fps: 30 });
+    assert.equal(range.start, 10);
+    assert.equal(range.end, 18);
+    assert.equal(frameCount(full, 30, 1), Math.ceil(heart.duration * 30));
+    const script = narrationScript(heart, "beginner", false);
+    assert.match(script, /does not call a paid voice service/);
+    assert.notEqual(script, narrationScript(heart, "advanced", false));
+    const curve = curveBetween({ x: 0, y: 0 }, { x: 100, y: 0 });
+    assert.notEqual(curve[5]!.y, 0);
+  });
+});
 describe("subtitles", () => {
   it("writes a WebVTT track whose cues change with the reading level", () => {
     const heart = getScenario("heartbleed")!;
@@ -254,5 +281,13 @@ describe("cancellation", () => {
     });
     assert.equal(result.ok, false);
     assert.equal(calls, 0);
+  });
+
+  it("uses a configured proxy without calling NVD directly", () => {
+    assert.equal(
+      nvdEndpoint("CVE-2014-0160", "https://proxy.example"),
+      "https://proxy.example/cve?cveId=CVE-2014-0160",
+    );
+    assert.match(nvdEndpoint("CVE-2014-0160"), /services\.nvd\.nist\.gov/);
   });
 });

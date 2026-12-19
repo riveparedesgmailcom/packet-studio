@@ -1,10 +1,20 @@
 # Changelog
 
+## 0.9.3
+
+- Links bend, and the same curve is used by the live topology and the video frame.
+- Export covers the full lesson, the current stage, or a nearby range. Speed defaults to 1×. Resolutions include 720p, 1080p, portrait 1080×1920, and 4K. Frame rates are 24, 30, and 60. Progress and cancel are in the export panel.
+- MP4 is offered only when the browser can encode it. WebM is never renamed.
+- Live narration uses the browser’s own voices. A narration script can be downloaded. An imported audio file is mixed into the recording. Speech synthesis is not captured into the file.
+- Reviewed lessons added: SMB, IPsec, DNS over HTTPS, WebSocket, and Zerologon (CVE-2020-1472).
+- NVD lookup can use `NVD_PROXY` or `VITE_NVD_PROXY`. `workers/nvd.js` adds a health check, CORS, a short rate limit, and one retry. It is not deployed.
+
 ## 0.9.1
 
 - Environment labels require an explicit component phrase. “Apache Log4j library” is a library, “Windows kernel driver” is a driver, “Linux kernel” is a kernel, and “Apache desktop application” is a desktop application. A tie between two environments stays generic.
 
 ## 0.9.0
+
 
 - WebM export of the first 16 seconds of the lesson at 4×, in 16:9 or 9:16, with burned-in captions. The page plays the file back. There is no spoken track and no MP4. The record controls appear after load so server HTML matches the client.
 - A WebVTT download uses the selected reading level and language.

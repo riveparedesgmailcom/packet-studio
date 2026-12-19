@@ -13,6 +13,7 @@ const LIBRARY: Record<string, string> = {
   "cve-2017-0144": "eternalblue",
   "cve-2014-6271": "shellshock",
   "cve-2019-0708": "bluekeep",
+  "cve-2020-1472": "zerologon",
 };
 
 /** Whole-token aliases. Substrings are never enough. */
@@ -55,6 +56,14 @@ const ALIAS: Record<string, string> = {
   ftp: "ftp",
   ldap: "ldap",
   bluekeep: "bluekeep",
+  smb: "smb",
+  "smb session": "smb",
+  ipsec: "ipsec",
+  "ipsec tunnel": "ipsec",
+  doh: "doh",
+  "dns over https": "doh",
+  websocket: "websocket",
+  zerologon: "zerologon",
 };
 
 export const LABELS: Record<string, string> = {
@@ -78,6 +87,11 @@ export const LABELS: Record<string, string> = {
   ftp: "FTP control and data",
   ldap: "LDAP bind and search",
   bluekeep: "BlueKeep (CVE-2019-0708)",
+  smb: "SMB session",
+  ipsec: "IPsec tunnel",
+  doh: "DNS over HTTPS",
+  websocket: "WebSocket",
+  zerologon: "Zerologon (CVE-2020-1472)",
 };
 
 export const SUGGESTIONS: Suggestion[] = Object.entries(LABELS).map(([id, label]) => ({

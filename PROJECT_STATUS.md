@@ -1,29 +1,20 @@
 # Packet Studio — Project Status
 
-**Version:** 0.9.0
-**Date:** 2026-12-18
-**Commit line:** a playable WebM clip and an undeployed NVD worker sketch, on top of the 0.8 lessons.
+**Version:** 0.9.3
+**Commit line:** explicit environments, curved paths, full-lesson export, and five more reviewed lessons.
 
 ## In the repository
 
-- Everything listed for 0.8.0, plus:
-- WebM recorder: first 16 seconds of lesson time at 4×, 16:9 or 9:16, captions burned in, playback in the page
-- WebVTT download for the selected level and language
-- `workers/nvd.js` caches NVD responses. It has not been deployed
+- Environment classification uses explicit phrases. A vendor name or the words Windows or Linux are not enough. Conflicting phrases stay generic.
+- Export can cover a full lesson, the current stage, or a nearby range. Default speed is 1×. 1080p was measured at 1920×1080. A stage clip played.
+- Live narration is browser speech. Imported audio can be mixed into the file. Synthesized speech is not inside the file.
+- New reviewed lessons: SMB, IPsec, DNS over HTTPS, WebSocket, Zerologon.
+- `workers/nvd.js` is ready to deploy and is not deployed.
 
 ## Tests
 
-`npm test` — 30 passed, including a WebVTT cue check.
-`npm run build` — `tsc -b && vite build` succeeded.
+`npm test` — 33 passed. `npm run build` succeeded. `npm run test:browser` checks six viewport sizes, SMB, language, playback, and a short WebM.
 
-A live NVD request for CVE-2014-0160 returned that record. Unit tests still use a mock.
+## Not v1.0
 
-A browser check played a recorded WebM (1280×720, `readyState` 4, `currentTime` advanced).
-
-## Not done
-
-- No spoken narration and no MP4
-- The WebM is a sped-up slice, not a full-length master
-- No Cloudflare deployment
-- SMB, BGP, VPN, PrintNightmare, Spring4Shell, and Zerologon are not reviewed lessons
-- Class pictures are not individually verified reconstructions
+MP4 depends on the browser. 4K and 60 fps are offered, not separately measured. Spoken audio is not synthesized into the video. Cloudflare is not published. BGP, VPN, WireGuard, DNSSEC, RADIUS, Wi-Fi, SNMP, NTP, PrintNightmare, and Spring4Shell are not reviewed lessons yet.

@@ -1,4 +1,5 @@
 import type { PacketSpec, Scenario, Tone } from "./types.ts";
+import { MORE2 } from "./catalog-v092.ts";
 import { EXTRA } from "./catalog-v08.ts";
 
 function pkt(
@@ -517,4 +518,5 @@ export const MORE: Record<string, Scenario> = {
     ],
   ),
   ...EXTRA,
+  ...MORE2,
 };

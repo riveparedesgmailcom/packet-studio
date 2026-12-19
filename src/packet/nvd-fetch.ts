@@ -65,12 +65,28 @@ function productFromCpe(criteria?: string): string | null {
   return `${vendor} ${product}`.replace(/_/g, " ");
 }
 
+export function nvdEndpoint(id: string, base?: string): string {
+  const root = base?.replace(/\/$/, "");
+  if (root) return `${root}/cve?cveId=${encodeURIComponent(id)}`;
+  return `https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${id}`;
+}
+
+function configuredProxy(): string | undefined {
+  const fromProcess = (globalThis as { process?: { env?: { NVD_PROXY?: string } } }).process?.env?.NVD_PROXY;
+  if (fromProcess) return fromProcess;
+  try {
+    const vite = (import.meta as ImportMeta & { env?: { VITE_NVD_PROXY?: string } }).env?.VITE_NVD_PROXY;
+    return vite || undefined;
+  } catch {
+    return undefined;
+  }
+}
 const memory = new Map<string, CveLookup>();
 const inflight = new Map<string, Promise<CveLookup>>();
 
 export async function fetchNvdRecord(
   cveId: string,
-  deps?: { fetch?: typeof fetch; cache?: Map<string, CveLookup>; retries?: number; signal?: AbortSignal },
+  deps?: { fetch?: typeof fetch; cache?: Map<string, CveLookup>; retries?: number; signal?: AbortSignal; base?: string },
 ): Promise<CveLookup> {
   const id = cveId.toUpperCase();
   if (!/^CVE-\d{4}-\d{4,7}$/.test(id)) return { ok: false, error: "Invalid CVE identifier" };
@@ -86,7 +102,7 @@ export async function fetchNvdRecord(
     let lastError = "Could not reach NVD. The library lessons still work offline.";
     for (let attempt = 0; attempt <= retries; attempt += 1) {
       try {
-        const response = await doFetch(`https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${id}`, {
+        const response = await doFetch(nvdEndpoint(id, deps?.base ?? configuredProxy()), {
           headers: { Accept: "application/json" },
           signal: deps?.signal ?? AbortSignal.timeout(12000),
         });

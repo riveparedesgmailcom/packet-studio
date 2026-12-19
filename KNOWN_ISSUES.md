@@ -1,7 +1,9 @@
 # Known issues
 
-- Class pictures are conceptual models of a CWE, not reconstructions of a CVE’s packets. The source-supported label applies only to an environment the advisory actually names.
-- NVD is called from the browser in this Vite app. `workers/nvd.js` is not deployed, so a rate limit still fails in the browser.
-- WebM export covers the first 16 seconds of lesson time at 4×. It has burned-in captions and no spoken audio. MP4 is not offered.
-- SMB, BGP, VPN, PrintNightmare, Spring4Shell, and Zerologon are not in the reviewed catalog.
-- GitHub Actions runs install, unit tests, and the production build. It does not drive a browser.
+- Class pictures are conceptual models of a weakness, not reconstructions of a CVE’s packets. An environment label is added only when the advisory names that environment.
+- Chrome’s MediaRecorder writes WebM. MP4 appears only if `isTypeSupported("video/webm")` is false and MP4 is supported. Files are not renamed.
+- WebM files from MediaRecorder sometimes omit a duration in the header. Playback still advances.
+- Live narration uses `speechSynthesis`. It is not mixed into the recording. Import an audio file when the video needs a soundtrack.
+- 3840×2160 and 60 fps are selectable. They were not measured separately from 1080p and 24 fps.
+- `workers/nvd.js` is not deployed. Set `VITE_NVD_PROXY` or `NVD_PROXY` to use it.
+- Not yet reviewed: BGP, VPN, WireGuard, DNSSEC, RADIUS, Wi-Fi, SNMP, NTP, PrintNightmare, Spring4Shell.

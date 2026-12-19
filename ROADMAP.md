@@ -1,13 +1,9 @@
 # Roadmap
 
-## 0.8 — done
+## 0.9.3 — in this tree
 
-Environment-specific labels, content-based pacing, three reading levels, follow-camera, synthetic defender notes, and the added reviewed lessons.
+Explicit environments, curved paths, full-lesson export, live narration, an imported audio track, SMB, IPsec, DNS over HTTPS, WebSocket, Zerologon, and an undeployed Worker.
 
-## 0.9 — done in this tree
+## 1.0 — not claimed
 
-A WebM the page can play back, a WebVTT download, and an undeployed Worker file for NVD. No narration and no production deploy.
-
-## 1.0
-
-Not started. Still open: full-length export, spoken audio only if it is actually mixed into the file, browser checks in Actions, and the remaining reviewed lessons. Not a deploy to a live Cloudflare project.
+Needs a measured soundtrack inside the video, the remaining reviewed lessons, and a decision to publish the Worker. The version will not move to 1.0 until those are true.

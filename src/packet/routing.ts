@@ -65,6 +65,39 @@ export function heading(points: Point[], t: number): number {
   return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
 }
 
+/** Quadratic bend so a link is not a straight chord. Samples are shared by the canvas and the export. */
+export function curveBetween(a: Point, b: Point): Point[] {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const sign = a.x + a.y <= b.x + b.y ? 1 : -1;
+  const bend = 14 * sign;
+  const cx = (a.x + b.x) / 2 + (-dy / len) * bend;
+  const cy = (a.y + b.y) / 2 + (dx / len) * bend;
+  const steps = 10;
+  const points: Point[] = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const u = 1 - t;
+    points.push({
+      x: u * u * a.x + 2 * u * t * cx + t * t * b.x,
+      y: u * u * a.y + 2 * u * t * cy + t * t * b.y,
+    });
+  }
+  return points;
+}
+
+export function pathPoints(anchors: Point[]): Point[] {
+  if (anchors.length < 2) return anchors;
+  const out: Point[] = [];
+  for (let i = 1; i < anchors.length; i += 1) {
+    const part = curveBetween(anchors[i - 1]!, anchors[i]!);
+    if (out.length > 0) part.shift();
+    out.push(...part);
+  }
+  return out;
+}
+
 /** Index of the segment that contains progress t, in path order. */
 export function segmentIndex(points: Point[], t: number): number {
   if (points.length < 2) return 0;
