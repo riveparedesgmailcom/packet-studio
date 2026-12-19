@@ -1,0 +1,7 @@
+# Local only. Do not deploy, change DNS, or set this Worker as production.
+name = "packet-studio-intel"
+main = "workers/intel.js"
+compatibility_date = "2026-12-19"
+
+[vars]
+# NVD_API_KEY belongs in a secret (`wrangler secret put NVD_API_KEY`), never here.

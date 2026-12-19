@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.9.6 — generated animation
+
+Class templates and separate environment layouts now move for CVEs outside the catalog. Protocol examples stay labeled as normal behavior. Information-only stays still. Not merged. Not 1.0.
+
 ## 0.9.5 — integration branch
 
 Source-backed lessons for CVE ids outside the reviewed catalog, a Latest CVEs list, and an undeployed allowlisted worker. No model provider. Not merged to main.

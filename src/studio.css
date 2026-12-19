@@ -66,6 +66,7 @@ dialog.ps-dialog::backdrop { background: #030711c9; }
 .ps-node-ip { display: block; font: var(--mono); color: var(--muted); }
 .ps-node.hot .ps-art { filter: drop-shadow(0 0 10px #62eccb88); }
 .ps-packet { position: absolute; transform: translate(-50%, -78%); background: transparent; border: 0; padding: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; z-index: 3; max-width: 16rem; }
+.ps-flow .ps-packet-label { border-style: dashed; }
 .ps-packet-label { background: #121e30ee; border: 1px solid; border-radius: 8px; padding: 6px 8px; font-size: 13px; line-height: 1.25; text-align: center; }
 .ps-packet.on .ps-packet-label { box-shadow: 0 0 0 2px var(--text); }
 .ps-arrow { width: 16px; height: 8px; border-radius: 2px; margin-top: 4px; }

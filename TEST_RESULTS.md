@@ -1,10 +1,12 @@
 # Test results
 
-**Version:** 0.9.5
+**Version:** 0.9.6
 **Command:** `npm test` and `npm run build` in the Vite tree.
-**Result:** 47 passed, 0 failed (the previous 38 plus the intelligence tests). The 100-record check uses 20 captured NVD rows from 2026-12-18/19 and 80 labeled synthetic fixtures. It does not call live APIs. `scripts/intel-live.mjs` is the separate live check.
+**Result:** Previous tests still pass. Added checks for generated animation, 100 cached NVD records, optional assist, and the worker allowlist. No live API calls inside `npm test`.
 
-Live `node --experimental-strip-types scripts/intel-live.mjs CVE-2026-155940` on 2026-12-19: CVE.org, the CVE list, and NVD returned the Starlette record. Ubuntu timed out. GitHub Advisory, Red Hat, MSRC, and Cisco had no record for it. The lesson was facts-complete, source-supported, zero packets, CWE-436, CVSS 4.8, fix 1.11.1. A browser search for CVE-2030-4242 stayed “source unavailable,” not “not found.”
+Of those 100 published records (2026-12-18 through 2026-12-19): 76 conceptual animations, 0 protocol examples, 24 information-only, 0 retrieval failures, 0 classification failures. Eighty synthetic fixtures cover reserved, rejected, empty, conflicting, and rate-limited records.
+
+Live `node --experimental-strip-types scripts/intel-live.mjs CVE-2026-155940` on 2026-12-19: CVE.org, the CVE list, and NVD returned the Starlette record. Ubuntu timed out. GitHub Advisory, Red Hat, MSRC, and Cisco had no record for it. The lesson animates a conceptual web path (checked path versus dispatched path) and names the 1.11.1 fix. It does not draw a payload. A browser search for CVE-2030-4242 stayed “source unavailable,” not “not found.”
 
 Scene cache, same harness, warmed, one in-flight sample per packet plus every link:
 

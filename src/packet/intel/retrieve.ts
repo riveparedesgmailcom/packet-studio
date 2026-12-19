@@ -89,8 +89,9 @@ export function sourceUrl(source: SourceId, cveId: string): string | null {
   }
 }
 
-async function readOne(source: SourceId, cveId: string, doFetch: typeof fetch, signal: AbortSignal): Promise<SourceHit> {
-  const url = sourceUrl(source, cveId);
+async function readOne(source: SourceId, cveId: string, doFetch: typeof fetch, signal: AbortSignal, worker?: string): Promise<SourceHit> {
+  const direct = sourceUrl(source, cveId);
+  const url = worker ? `${worker.replace(/\/$/, "")}/source/${source}?cveId=${encodeURIComponent(cveId)}` : direct;
   if (!url) return { id: source, status: "skipped", reason: "no-url" };
   try {
     const headers: Record<string, string> = { Accept: "application/json" };
@@ -112,7 +113,7 @@ async function readOne(source: SourceId, cveId: string, doFetch: typeof fetch, s
 
 export async function gatherIntel(
   cveId: string,
-  deps?: { fetch?: typeof fetch; signal?: AbortSignal; refresh?: boolean; cache?: Map<string, { at: number; lookup: IntelLookup }>; now?: number; kevIds?: Set<string> },
+  deps?: { fetch?: typeof fetch; signal?: AbortSignal; refresh?: boolean; cache?: Map<string, { at: number; lookup: IntelLookup }>; now?: number; kevIds?: Set<string>; worker?: string },
 ): Promise<IntelLookup> {
   const id = cveId.toUpperCase();
   const now = deps?.now ?? Date.now();
@@ -130,7 +131,7 @@ export async function gatherIntel(
   const run = (async () => {
     const doFetch = deps?.fetch ?? fetch;
     const signal = deps?.signal ?? AbortSignal.timeout(12000);
-    const hits = await Promise.all(SOURCES.map((source) => readOne(source, id, doFetch, signal)));
+    const hits = await Promise.all(SOURCES.map((source) => readOne(source, id, doFetch, signal, deps?.worker)));
     const lesson = lessonFromSources(id, hits, new Date(now).toISOString(), {
       kev: deps?.kevIds ? deps.kevIds.has(id) : undefined,
     });

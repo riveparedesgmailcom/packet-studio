@@ -268,7 +268,7 @@ export function Studio() {
       <main className="ps-main">
         <div className="ps-spread ps-titlebar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
           <div>
-            <p className="ps-kicker">0.9.5 · {es ? "educativo" : "educational"}</p>
+            <p className="ps-kicker">0.9.6 · {es ? "educativo" : "educational"}</p>
             <div className="ps-row" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <h1>{es ? scenario.titleEs : scenario.title}</h1>
               <span className="ps-pill">{confidenceLabel(scenario, es)}</span>

@@ -174,7 +174,7 @@ export function Topology({
           <button
             key={flight.id}
             type="button"
-            className={"ps-packet" + (selectedId === flight.id ? " on" : "")}
+            className={(flight.packet.protocol === "Conceptual" || flight.packet.protocol === "Internal" ? "ps-flow " : "") + "ps-packet" + (selectedId === flight.id ? " on" : "")}
             style={{ left: `${flight.x}%`, top: `${flight.y}%` }}
             onClick={() => onSelect(flight.id)}
           >

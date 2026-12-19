@@ -79,7 +79,7 @@ export function InspectorView({
   advanced: boolean;
 }) {
   if (!packet) {
-    return <p className="ps-pad ps-muted">{es ? "Elige un paquete en movimiento para inspeccionarlo." : "Select a moving packet to inspect it."}</p>;
+    return <p className="ps-pad ps-muted">{es ? "Elige un evento en movimiento para inspeccionarlo." : "Select a moving event to inspect it."}</p>;
   }
   const index = indexScene(scenario);
   const from = index.byId.get(packet.from);
@@ -92,6 +92,9 @@ export function InspectorView({
       </div>
       <h2>{packet.label}</h2>
       <Field k="Protocol" v={packet.protocol} />
+      {(packet.protocol === "Conceptual" || packet.protocol === "Internal") && (
+        <p className="ps-muted">{es ? "Evento conceptual. No es tráfico de red." : "Conceptual event. Not network traffic."}</p>
+      )}
       <Field k={es ? "Puertos" : "Ports"} v={`${packet.srcPort} → ${packet.dstPort}`} />
       <Field k={es ? "Longitud" : "Length"} v={packet.length} />
       {packet.flags && <Field k="Flags" v={packet.flags} />}

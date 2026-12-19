@@ -1,6 +1,14 @@
 # Changelog
 
+## 0.9.6
+
+- A CVE outside the reviewed catalog now gets an educational animation when the advisory supports one. Mapped weaknesses reuse the existing class templates. Web, memory, authentication, operating-system, database, and library pictures are separate layouts. Normal TLS, HTTP, DNS, and SSH examples are used only when the advisory is about that protocol.
+- Conceptual events are not drawn as network frames. Information-only, reserved, rejected, and unavailable records still have no invented motion.
+- Optional storyboard assist validates a JSON draft and falls back to the deterministic lesson. No provider is configured, and none is required.
+- `workers/intel.js` can be the browser’s source proxy. `wrangler.toml` is local-only and is not deployed.
+
 ## 0.9.5
+
 
 - A dynamic lesson can be built from a CVE id that is not in the reviewed catalog. The pipeline reads public CVE.org, CVE list, NVD, GitHub Advisory, Red Hat, Ubuntu, MSRC, and Cisco records when each one answers.
 - A failed or rate-limited source stays “source unavailable.” It is not treated as “not found,” and it does not wipe facts from a source that did answer.

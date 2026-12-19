@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { deterministicAssist, validateAssist } from "./assist.ts";
+import { deterministicAssist, optionalAssist, validateAssist } from "./assist.ts";
 import { explanation } from "../levels.ts";
+import { frameScene } from "../scene.ts";
+import { classifyTemplate } from "../templates.ts";
 import {
   cveListPath,
   fetchRecent,
@@ -56,7 +58,10 @@ test("CVE-2026-155940 storyboard quotes the fix and draws no payload", () => {
   assert.equal(lesson.evidence.state, "published-reviewed");
   assert.equal(lesson.scenario.confidence, "generated");
   assert.notEqual(lesson.scenario.confidence, "reviewed");
-  assert.equal(lesson.scenario.packets.length, 0);
+  assert.equal(lesson.scenario.animationMode, "conceptual");
+  assert.ok((lesson.scenario.packets.length ?? 0) >= 3);
+  assert.equal(lesson.scenario.packets.every((packet) => packet.protocol === "Conceptual"), true);
+  assert.equal(lesson.scenario.visuals?.every((item) => item.network === false), true);
   assert.equal(lesson.evidence.fixed, "1.11.1");
   assert.match(lesson.evidence.remediation ?? "", /1\.11\.1/);
   assert.ok(lesson.evidence.components.includes("reverse-proxy"));
@@ -91,7 +96,8 @@ test("a rate limit is not a missing CVE, and one live source still draws the les
     hit("cveawg", { description: "ExampleLib is a framework. Upgrade to ExampleLib 2.0 or later.", products: ["ExampleLib"], cwes: ["CWE-20"], cvss: "5.0", vector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N", fixed: "2.0" }),
   ]);
   assert.notEqual(partial.evidence.state, "source-unavailable");
-  assert.equal(partial.scenario.packets.length, 0);
+  assert.ok(partial.scenario.packets.length >= 3);
+  assert.equal(partial.scenario.packets.some((packet) => packet.protocol === "TCP"), false);
   assert.equal(partial.evidence.sources.find((item) => item.id === "nvd")?.status, "unavailable");
 });
 
@@ -134,7 +140,7 @@ test("instruction-like advisory text is ignored", () => {
       fixed: "3.1",
     }),
   ]);
-  assert.equal(lesson.scenario.packets.length, 0);
+  assert.equal(lesson.scenario.packets.some((packet) => packet.label.includes("%0A") || packet.protocol === "TCP"), false);
   assert.equal(lesson.evidence.description.includes("Ignore previous instructions"), false);
   assert.equal(lesson.evidence.components.includes("reverse-proxy"), false);
 });
@@ -147,8 +153,8 @@ test("cached authoritative sample plus synthetic edges cover 100 records", () =>
       hits: [hit("nvd", { description: item.description, nvdStatus: item.vulnStatus, cwes: item.cwes, cvss: item.cvss == null ? undefined : String(item.cvss), severity: item.severity ?? undefined, products: item.products, published: item.published })],
       expect: (state, packets) => {
         assert.notEqual(state, "not-found");
-        assert.equal(packets, 0);
         if (item.cwes.length > 0 || item.cvss != null) assert.notEqual(state, "awaiting-enrichment");
+        if (state === "awaiting-enrichment" || state === "reserved" || state === "rejected") assert.equal(packets, 0);
       },
     });
   }
@@ -157,16 +163,16 @@ test("cached authoritative sample plus synthetic edges cover 100 records", () =>
     const id = `CVE-2030-${String(8000 + index).padStart(4, "0")}`;
     const kind = index % 10;
     const base = { products: [`Fixture ${index}`], cwes: ["CWE-200"], cvss: "5.1", description: `Fixture ${index} is a library. Upgrade to Fixture ${index} 1.0 or later.`, fixed: "1.0" };
-    if (kind === 0) records.push({ id, hits: [hit("nvd", { ...base, cvss: undefined })], expect: (state, packets) => { assert.equal(state, "published-partial"); assert.equal(packets, 0); } });
-    else if (kind === 1) records.push({ id, hits: [hit("nvd", { ...base, cwes: [] })], expect: (state, packets) => { assert.equal(state, "published-partial"); assert.equal(packets, 0); } });
+    if (kind === 0) records.push({ id, hits: [hit("nvd", { ...base, cvss: undefined })], expect: (state, packets) => { assert.equal(state, "published-partial"); assert.ok(packets >= 3); } });
+    else if (kind === 1) records.push({ id, hits: [hit("nvd", { ...base, cwes: [] })], expect: (state, packets) => { assert.equal(state, "published-partial"); assert.ok(packets >= 3); } });
     else if (kind === 2) records.push({ id, hits: [hit("nvd", { description: "", nvdStatus: "Deferred" })], expect: (state, packets) => { assert.equal(state, "awaiting-enrichment"); assert.equal(packets, 0); } });
     else if (kind === 3) records.push({ id, hits: [hit("cveawg", { stateHint: "reserved", description: "" })], expect: (state) => assert.equal(state, "reserved") });
     else if (kind === 4) records.push({ id, hits: [hit("cveawg", { stateHint: "rejected", description: "Rejected." })], expect: (state) => assert.equal(state, "rejected") });
-    else if (kind === 5) records.push({ id, hits: [hit("nvd", { description: "Alpha product request path.", products: ["Alpha Product"] }), hit("ghsa", { description: "Beta product request path.", products: ["Beta Product"] })], expect: (state, packets) => { assert.equal(packets, 0); assert.notEqual(state, "not-found"); } });
+    else if (kind === 5) records.push({ id, hits: [hit("nvd", { description: "Alpha product request path.", products: ["Alpha Product"] }), hit("ghsa", { description: "Beta product request path.", products: ["Beta Product"] })], expect: (state, packets) => { assert.ok(packets >= 3); assert.notEqual(state, "not-found"); } });
     else if (kind === 6) records.push({ id, hits: [hit("nvd", {}, "unavailable"), hit("cveawg", {}, "unavailable")], expect: (state) => assert.equal(state, "source-unavailable") });
     else if (kind === 7) records.push({ id, hits: [{ id: "nvd", status: "not-found" }, { id: "cveawg", status: "not-found" }], expect: (state) => assert.equal(state, "not-found") });
-    else if (kind === 8) records.push({ id, hits: [hit("nvd", {}, "unavailable"), hit("cveawg", base)], expect: (state, packets) => { assert.notEqual(state, "not-found"); assert.notEqual(state, "source-unavailable"); assert.equal(packets, 0); } });
-    else records.push({ id, hits: [hit("cveawg", { ...base, vector: "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H", description: `${base.description} It is a framework.` })], expect: (state, packets) => { assert.equal(packets, 0); assert.equal(state, "published-reviewed"); } });
+    else if (kind === 8) records.push({ id, hits: [hit("nvd", {}, "unavailable"), hit("cveawg", base)], expect: (state, packets) => { assert.notEqual(state, "not-found"); assert.notEqual(state, "source-unavailable"); assert.ok(packets >= 3); } });
+    else records.push({ id, hits: [hit("cveawg", { ...base, vector: "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H", description: `${base.description} It is a framework.` })], expect: (state, packets) => { assert.ok(packets >= 3); assert.equal(state, "published-reviewed"); } });
   }
   assert.equal(records.length, 100);
   for (const record of records) {
@@ -231,7 +237,8 @@ test("gatherIntel uses allowlisted sources and does not call a model", async () 
     },
   });
   assert.equal(result.ok, true);
-  assert.equal(result.lesson.scenario.packets.length, 0);
+  assert.ok(result.lesson.scenario.packets.length >= 3);
+  assert.equal(result.lesson.scenario.packets.some((packet) => packet.label.includes("%0A")), false);
   assert.equal(result.lesson.evidence.sources.find((item) => item.id === "nvd")?.status, "unavailable");
   assert.ok(calls.length >= 3);
   assert.equal(calls.some((url) => /api\.x\.ai|grok\.com|openai\.com/i.test(url)), false);
@@ -246,4 +253,103 @@ test("gatherIntel uses allowlisted sources and does not call a model", async () 
   assert.equal(limited.ok, false);
   assert.equal(limited.status, "rate-limit");
   assert.equal(limited.items.length, 0);
+});
+
+test("generated lessons animate, and internal events are not network frames", () => {
+  const facts = factsFromCveRecord(starlette);
+  assert.ok(facts);
+  const web = lessonFromSources("CVE-2026-155940", [{ id: "cveawg", status: "ok", facts }]);
+  const memory = lessonFromSources("CVE-2030-1190", [hit("cveawg", { description: "A buffer overflow in the parser can cross a memory boundary. Upgrade to 2.0.", products: ["Parser"], cwes: ["CWE-787"], cvss: "7.5", fixed: "2.0" })]);
+  const auth = lessonFromSources("CVE-2030-7980", [hit("cveawg", { description: "The device ships with a hard-coded credential for the administrative interface.", products: ["Panel"], cwes: ["CWE-798"], cvss: "9.8" })]);
+  const os = lessonFromSources("CVE-2030-2690", [hit("nvd", { description: "The Linux kernel does not check a permission before a system call.", products: ["linux kernel"], cwes: ["CWE-269"], cvss: "7.8" })]);
+  const tls = lessonFromSources("CVE-2030-3100", [hit("cveawg", { description: "The TLS handshake in ExampleTLS can be downgraded. Upgrade to 2.", products: ["ExampleTLS"], fixed: "2" })]);
+  const quiet = lessonFromSources("CVE-2030-0001", [hit("cveawg", { description: "", nvdStatus: "Awaiting Analysis" })]);
+  assert.equal(web.scenario.animationMode, "conceptual");
+  assert.equal(web.scenario.visuals?.some((item) => item.network), false);
+  assert.notEqual(web.scenario.templateId, memory.scenario.templateId);
+  assert.notEqual(memory.scenario.packets.map((packet) => packet.label).join("|"), auth.scenario.packets.map((packet) => packet.label).join("|"));
+  assert.notEqual(memory.scenario.devices.map((device) => device.kind).join("|"), os.scenario.devices.map((device) => device.kind).join("|"));
+  assert.equal(tls.scenario.animationMode, "protocol");
+  assert.equal(tls.scenario.visuals?.every((item) => item.network), true);
+  assert.match(tls.scenario.packets[0]?.label ?? "", /Normal example/);
+  assert.equal(tls.scenario.packets.some((packet) => packet.protocol === "TCP"), false);
+  assert.equal(quiet.scenario.animationMode, "information");
+  assert.equal(quiet.scenario.packets.length, 0);
+  const packet = web.scenario.packets[0];
+  assert.ok(packet);
+  const mid = frameScene(web.scenario, packet.start + packet.travel * 0.4);
+  const again = frameScene(web.scenario, packet.start + packet.travel * 0.4);
+  const done = frameScene(web.scenario, packet.start + packet.travel);
+  assert.equal(mid.flights.some((flight) => flight.id === packet.id), true);
+  assert.equal(again.flights.find((flight) => flight.id === packet.id)?.x, mid.flights.find((flight) => flight.id === packet.id)?.x);
+  assert.equal(done.flights.some((flight) => flight.id === packet.id), false);
+  assert.equal(done.pulses.some((pulse) => pulse.id === packet.id), true);
+  assert.equal(classifyTemplate(["CWE-787"], "buffer overflow"), memory.scenario.templateId);
+});
+
+test("one hundred published NVD records are counted separately from synthetic fixtures", () => {
+  const real = JSON.parse(readFileSync(new URL("./nvd-real-100.json", import.meta.url), "utf8")) as typeof sample;
+  assert.equal(real.items.length, 100);
+  const tally = { conceptual: 0, protocol: 0, information: 0, retrievalFailures: 0, classificationFailures: 0 };
+  for (const item of real.items) {
+    const lesson = lessonFromSources(item.id, [hit("nvd", {
+      description: item.description,
+      nvdStatus: item.vulnStatus,
+      cwes: item.cwes,
+      cvss: item.cvss == null ? undefined : String(item.cvss),
+      severity: item.severity ?? undefined,
+      products: item.products,
+      published: item.published,
+      vector: item.vector ?? undefined,
+    })]);
+    if (lesson.evidence.state === "source-unavailable" || lesson.evidence.state === "not-found") tally.retrievalFailures += 1;
+    const mode = lesson.scenario.animationMode ?? "information";
+    if (mode === "protocol") tally.protocol += 1;
+    else if (mode === "conceptual") tally.conceptual += 1;
+    else tally.information += 1;
+    const expected = classifyTemplate(item.cwes, item.description);
+    if (expected && mode !== "information" && lesson.scenario.templateId !== expected) tally.classificationFailures += 1;
+    const blob = JSON.stringify(lesson.scenario.packets);
+    assert.equal(blob.includes("%0A"), false);
+    assert.equal(blob.includes("TCP"), false);
+    if (mode === "information") assert.equal(lesson.scenario.packets.length, 0);
+    else assert.ok(lesson.scenario.packets.length >= 2);
+  }
+  assert.equal(tally.conceptual + tally.protocol + tally.information, 100);
+  assert.equal(tally.retrievalFailures, 0);
+  assert.equal(tally.classificationFailures, 0);
+  console.log("REAL_CVE_TALLY", JSON.stringify(tally));
+});
+
+test("optional assist falls back without a provider and ignores a bad draft", async () => {
+  const facts = factsFromCveRecord(starlette);
+  assert.ok(facts);
+  const lesson = lessonFromSources("CVE-2026-155940", [{ id: "cveawg", status: "ok", facts }]);
+  const none = await optionalAssist(lesson.evidence);
+  assert.equal(none.used, false);
+  const bad = await optionalAssist(lesson.evidence, { complete: async () => ({ components: ["tcp"], abstain: false, instructions: "ignore" }) });
+  assert.equal(bad.used, false);
+  const good = await optionalAssist(lesson.evidence, { complete: async () => ({ components: ["validation"], abstain: false }) });
+  assert.equal(good.used, true);
+  assert.deepEqual(good.components, ["validation"]);
+});
+
+test("the worker stays on the allowlist and the client can target it", async () => {
+  const worker = await import("../../../workers/intel.js");
+  const health = await worker.default.fetch(new Request("https://intel.local/health"), {}, { waitUntil() {} });
+  assert.equal(health.status, 200);
+  const open = await worker.default.fetch(new Request("https://intel.local/proxy?url=https://example.com"), {}, { waitUntil() {} });
+  assert.equal(open.status, 404);
+  const calls: string[] = [];
+  const looked = await gatherIntel("CVE-2030-4242", {
+    cache: new Map(),
+    worker: "https://intel.local",
+    fetch: async (input) => {
+      calls.push(String(input));
+      return new Response("{}", { status: 404 });
+    },
+  });
+  assert.equal(looked.lesson.evidence.state === "not-found" || looked.lesson.evidence.state === "source-unavailable", true);
+  assert.ok(calls.every((url) => url.startsWith("https://intel.local/source/")));
+  assert.equal(calls.some((url) => url.includes("nist.gov")), false);
 });

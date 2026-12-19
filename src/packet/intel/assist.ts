@@ -34,3 +34,20 @@ export function deterministicAssist(evidence: Pick<Evidence, "description" | "ti
   );
   return { components, abstain: components.length === 0 };
 }
+
+/** Optional provider. A missing or invalid model falls back to the deterministic lesson. */
+export async function optionalAssist(
+  evidence: Evidence,
+  provider?: { complete: (input: string) => Promise<unknown> },
+): Promise<{ used: boolean; components: string[]; reason?: string }> {
+  if (!provider) return { used: false, components: [...evidence.components], reason: "no provider" };
+  try {
+    const raw = await provider.complete(JSON.stringify({ id: evidence.id, allow: COMPONENT_IDS }));
+    const parsed = validateAssist(raw);
+    if (!parsed.ok) return { used: false, components: [...deterministicAssist(evidence).components], reason: parsed.reason };
+    if (parsed.draft.abstain) return { used: false, components: [...deterministicAssist(evidence).components], reason: "abstain" };
+    return { used: true, components: parsed.draft.components };
+  } catch {
+    return { used: false, components: [...deterministicAssist(evidence).components], reason: "provider failed" };
+  }
+}

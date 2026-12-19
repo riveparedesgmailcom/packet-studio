@@ -1,4 +1,5 @@
 import type { Beat, Confidence, Device, DeviceKind, Diagram, Scenario } from "../types.ts";
+import { buildAnimatedScenario } from "./animate.ts";
 
 export const CVE_RE = /^CVE-\d{4}-\d{4,7}$/;
 
@@ -703,6 +704,8 @@ function beat(
 }
 
 function composeScenario(evidence: Evidence): Scenario {
+  const animated = buildAnimatedScenario(evidence);
+  if (animated) return animated;
   const product = evidence.products[0];
   const devices = evidence.components.length ? place(evidence.components, product) : [{ id: "record", label: "Advisory", kind: "server" as const, ip: evidence.id, x: 50, y: 46 }];
   const diagram: Diagram | undefined = evidence.components.includes("validation")
@@ -872,6 +875,8 @@ function composeScenario(evidence: Evidence): Scenario {
     links: devices.length > 1 ? linksFor(devices) : [],
     beats,
     packets: [],
+    animationMode: "information",
+    visuals: [],
     limits: "Source-supported educational picture. No packets were drawn. This is not a verified reconstruction.",
     limitsEs: "Imagen educativa basada en fuentes. No se dibujaron paquetes. No es una reconstrucción verificada.",
   };
@@ -936,6 +941,7 @@ export function lessonFromSources(
     evidence.notes.push("No narrative was invented for the empty description.");
   }
   const scenario = composeScenario(evidence);
+  evidence.visualization = scenario.animationMode === "information" ? "information" : "architecture";
   return { evidence, scenario, checkedAt, fingerprint: fingerprintEvidence(evidence), history: [] };
 }
 
