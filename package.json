@@ -1,14 +1,14 @@
 {
   "name": "packet-studio",
   "private": true,
-  "version": "0.9.4",
+  "version": "0.9.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/search.test.ts src/packet/routing.test.ts src/packet/viewport.test.ts src/packet/templates.test.ts src/packet/quality.test.ts src/packet/scene.test.ts",
+    "test": "node --experimental-strip-types --test src/search.test.ts src/packet/routing.test.ts src/packet/viewport.test.ts src/packet/templates.test.ts src/packet/quality.test.ts src/packet/scene.test.ts src/packet/intel/intel.test.ts",
     "test:browser": "node scripts/browser-e2e.mjs"
   },
   "dependencies": {

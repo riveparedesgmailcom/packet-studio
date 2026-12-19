@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.5
+
+- A dynamic lesson can be built from a CVE id that is not in the reviewed catalog. The pipeline reads public CVE.org, CVE list, NVD, GitHub Advisory, Red Hat, Ubuntu, MSRC, and Cisco records when each one answers.
+- A failed or rate-limited source stays “source unavailable.” It is not treated as “not found,” and it does not wipe facts from a source that did answer.
+- Generated lessons draw named architecture only. They do not invent packets, payloads, or a reviewed-lesson label. Catalog lessons are unchanged.
+- Latest CVEs browses an NVD publication window (today, yesterday, 7 days, 30 days, or a custom range up to 120 days), with filters, pagination, and local bookmarks.
+- Cached lessons expire after six hours. A changed fingerprint keeps the previous score and product in a short history. No model provider is called.
+- `workers/intel.js` is an allowlisted proxy sketch. It is not deployed.
+
 ## 0.9.4
 
 - The production studio uses the design-preview system: navy panels, dotted stage, isometric device art, mint / lilac / coral traffic, four views, caption, transport, and a chapter rail.

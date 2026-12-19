@@ -165,6 +165,9 @@ export function AnalystView({
         </p>
       )}
       <div className="ps-log" role="list">
+        {events.length === 0 && (
+          <p className="ps-muted">{es ? "Esta lección no incluye eventos de red. No se inventó telemetría." : "This lesson has no network events. No telemetry was invented."}</p>
+        )}
         {events.map((event) => (
           <button
             key={event.id}

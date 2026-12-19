@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.9.5 — integration branch
+
+Source-backed lessons for CVE ids outside the reviewed catalog, a Latest CVEs list, and an undeployed allowlisted worker. No model provider. Not merged to main.
+
 ## 0.9.4 — integration branch
 
 Design-preview visuals in the React studio, a shared scene cache for live view and export, and partial-export subtitle rebasing. Not merged to main in this change.

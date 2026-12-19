@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { conceptualScenario, classifyWeakness, informationOnlyScenario } from "../../packet/classify";
 import { createClock, type PlaybackClock } from "../../packet/clock";
 import { deviceSvg } from "../../packet/device-art";
+import { lookupIntel } from "../../packet/intel";
+import { evidenceToCveRecord, stateLabel, type IntelLesson, type IntelState } from "../../packet/intel/model";
+import { readCachedLesson, writeCachedLesson } from "../../packet/intel/retrieve";
 import { explanation } from "../../packet/levels";
 import { createLookupGate } from "../../packet/lookup-gate";
-import { lookupCve } from "../../packet/nvd";
 import { getScenario, SCENARIOS } from "../../packet/scenarios";
 import { LABELS, resolveQuery, type Resolve } from "../../packet/search";
 import { classFromPhrase, classOverview } from "../../packet/templates";
@@ -12,6 +13,7 @@ import { syntheticEvents } from "../../packet/telemetry";
 import { beatIndex, stageNames } from "../../packet/timeline";
 import type { CveRecord, Scenario } from "../../packet/types";
 import "../../studio.css";
+import { LatestCves } from "./LatestCves";
 import { Topology } from "./Topology";
 import { AnalystView, InspectorView, SequenceView } from "./Views";
 
@@ -50,6 +52,8 @@ export function Studio() {
   const [scenario, setScenario] = useState<Scenario>(SCENARIOS.heartbleed!);
   const [notice, setNotice] = useState<Resolve | null>(null);
   const [record, setRecord] = useState<CveRecord | null>(null);
+  const [intelState, setIntelState] = useState<IntelState | null>(null);
+  const [historyNote, setHistoryNote] = useState<string | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -130,6 +134,8 @@ export function Studio() {
     setScenario(next);
     setNotice(null);
     setRecord(null);
+    setIntelState(null);
+    setHistoryNote(null);
     setLookupError(null);
     clock.setTime(0);
     setPlaying(false);
@@ -138,7 +144,25 @@ export function Studio() {
     libraryRef.current?.close();
   };
 
-  const applyResolve = async (raw: string) => {
+  const applyLesson = (lesson: IntelLesson) => {
+    setRecord(evidenceToCveRecord(lesson.evidence));
+    setIntelState(lesson.evidence.state);
+    setScenario(lesson.scenario);
+    setHistoryNote(
+      lesson.history.length
+        ? es
+          ? "Los datos públicos cambiaron desde la versión guardada."
+          : "Public facts changed since the saved version."
+        : null,
+    );
+    setLookupError(lesson.evidence.state === "source-unavailable" ? (es ? "Fuente no disponible. No es un CVE inexistente." : "Source unavailable. This is not a missing CVE.") : null);
+    clock.setTime(0);
+    setPlaying(false);
+    setSelectedId(null);
+    setView("network");
+  };
+
+  const applyResolve = async (raw: string, refresh = false) => {
     const result = resolveQuery(raw);
     if (result.kind === "scenario") {
       const found = getScenario(result.id);
@@ -155,28 +179,29 @@ export function Studio() {
     setPlaying(false);
     setNotice(result);
     setRecord(null);
+    setIntelState(null);
+    setHistoryNote(null);
     setLookupError(null);
     if (result.kind !== "cve-library-miss") return;
     const token = gate.current.start();
-    setLoading(true);
-    try {
-      const looked = await lookupCve({ data: { cveId: result.cveId } });
-      if (!gate.current.isCurrent(token)) return;
-      if (!looked.ok) {
-        setLookupError(looked.error);
+    const store = typeof localStorage === "undefined" ? null : localStorage;
+    if (!refresh && store) {
+      const cached = readCachedLesson(store, result.cveId);
+      if (cached && !cached.expired) {
+        applyLesson(cached.lesson);
         return;
       }
-      setRecord(looked.record);
-      const weakness = classifyWeakness(looked.record.cwes, looked.record.description);
-      const next = weakness ? conceptualScenario(looked.record, weakness) : informationOnlyScenario(looked.record);
-      setScenario(next);
-      clock.setTime(0);
-      setPlaying(false);
-      setSelectedId(null);
-      setView("network");
+    }
+    setLoading(true);
+    try {
+      const looked = await lookupIntel({ data: { cveId: result.cveId, refresh } });
+      if (!gate.current.isCurrent(token)) return;
+      const lesson = store ? writeCachedLesson(store, looked.lesson).lesson : looked.lesson;
+      applyLesson(lesson);
+      if (!looked.ok && looked.error) setLookupError(looked.error);
     } catch {
       if (!gate.current.isCurrent(token)) return;
-      setLookupError("Lookup failed. Library lessons still work offline.");
+      setLookupError(es ? "La consulta falló. Las lecciones locales siguen sin red." : "Lookup failed. Library lessons still work offline.");
     } finally {
       if (gate.current.isCurrent(token)) setLoading(false);
     }
@@ -214,6 +239,7 @@ export function Studio() {
         </form>
         <div className="ps-row">
           <button type="button" className="ps-flat" onClick={() => libraryRef.current?.showModal()}>{es ? "Biblioteca" : "Library"}</button>
+          <LatestCves es={es} onVisualize={(id) => { setQuery(id); void applyResolve(id, true); }} />
           <button type="button" className="ps-flat" onClick={() => kitRef.current?.showModal()}>{es ? "Diseño" : "Design kit"}</button>
           <button type="button" className="ps-primary" onClick={() => exportRef.current?.showModal()}>{es ? "Exportar" : "Export"}</button>
         </div>
@@ -225,8 +251,10 @@ export function Studio() {
           loading={loading}
           error={lookupError}
           record={record}
+          intelState={intelState}
+          historyNote={historyNote}
           es={es}
-          onRetry={() => void applyResolve(query)}
+          onRetry={() => void applyResolve(query, true)}
           onPick={(id) => {
             const found = getScenario(id);
             if (found) {
@@ -240,7 +268,7 @@ export function Studio() {
       <main className="ps-main">
         <div className="ps-spread ps-titlebar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
           <div>
-            <p className="ps-kicker">0.9.4 · {es ? "educativo" : "educational"}</p>
+            <p className="ps-kicker">0.9.5 · {es ? "educativo" : "educational"}</p>
             <div className="ps-row" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <h1>{es ? scenario.titleEs : scenario.title}</h1>
               <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
@@ -538,6 +566,8 @@ function SearchNotice({
   loading,
   error,
   record,
+  intelState,
+  historyNote,
   es,
   onPick,
   onRetry,
@@ -546,6 +576,8 @@ function SearchNotice({
   loading: boolean;
   error: string | null;
   record: CveRecord | null;
+  intelState: IntelState | null;
+  historyNote: string | null;
   es: boolean;
   onPick: (id: string) => void;
   onRetry: () => void;
@@ -579,26 +611,26 @@ function SearchNotice({
   }
   return (
     <div className="ps-banner">
-      {loading && <p>{es ? `Consultando NVD para ${notice.cveId}…` : `Checking NVD for ${notice.cveId}…`}</p>}
+      {loading && <p>{es ? `Consultando fuentes para ${notice.cveId}…` : `Checking authoritative sources for ${notice.cveId}…`}</p>}
       {error && (
         <p className="ps-note">
           {error}{" "}
-          <button type="button" onClick={onRetry}>{es ? "Reintentar" : "Retry"}</button>
+          <button type="button" onClick={onRetry}>{es ? "Actualizar" : "Refresh"}</button>
         </p>
       )}
       {record && (
         <p>
           {record.id}
+          {intelState ? ` · ${stateLabel(intelState, es)}` : ""}
           {record.severity ? ` · ${record.severity}` : ""}
           {record.cvss ? ` · CVSS ${record.cvss}` : ""}
-          {record.kev ? " · CISA KEV" : ""}
+          {record.kev ? " · CISA KEV" : es ? " · KEV no comprobado" : " · KEV not checked"}
           {record.products && record.products.length > 0 ? ` · ${record.products.join(", ")}` : ""}
-          {record.cwes.length ? ` · ${record.cwes.join(", ")}` : " · no CWE"}
-          {!record.cwes.length || !record.description
-            ? " · not enough public detail for a class model"
-            : " · class model only, not this CVE’s packets"}
+          {record.cwes.length ? ` · ${record.cwes.join(", ")}` : es ? " · sin CWE" : " · no CWE"}
+          {es ? " · sin paquetes inventados" : " · no invented packets"}
         </p>
       )}
+      {historyNote && <p>{historyNote}</p>}
       {!loading && !error && !record && <p>{es ? "Sin red o sin respuesta. Las lecciones locales siguen disponibles." : "Offline or no response. Local lessons still work."}</p>}
     </div>
   );
