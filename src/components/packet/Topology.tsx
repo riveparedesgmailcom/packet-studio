@@ -1,9 +1,14 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { focusShift, frameOffset, resetCamera, takeManualControl } from "../../packet/camera";
+import { frameOffset, resetCamera, takeManualControl } from "../../packet/camera";
 import { COLORS, frameScene, indexScene } from "../../packet/scene";
 import type { Device, Diagram, Overlay, Scenario } from "../../packet/types";
 import { stepScale } from "../../packet/viewport";
 import { DeviceArt } from "./DeviceArt";
+
+// Reserve room for the outer nodes while following a stage.
+function focusShift(device?: Device) {
+  return device ? { x: (50 - device.x) * 0.22, y: (50 - device.y) * 0.18 } : { x: 0, y: 0 };
+}
 
 export function Topology({
   scenario,
@@ -116,7 +121,7 @@ export function Topology({
   const focused = indexed.byId.get(focus ?? "");
   const shift = focusShift(focused);
   const offset = frameOffset(pan, shift, follow);
-  const focusScale = follow && focused ? 1.08 : 1;
+  const focusScale = scale;
   const hotKey = [...drawn.hot].sort().join("|");
 
   const releaseFollow = () => {
@@ -127,10 +132,11 @@ export function Topology({
 
   return (
     <div ref={frame} className="ps-stage">
+      <div className="ps-map">
       <div
         className="ps-camera"
         style={{
-          transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale * focusScale})`,
+          transform: `translate(${offset.x}px, ${offset.y}px) scale(${focusScale})`,
           transition: dragging || reduceMotion ? "none" : "transform 0.55s ease",
         }}
         onPointerDown={(event) => {
@@ -178,19 +184,24 @@ export function Topology({
             style={{ left: `${flight.x}%`, top: `${flight.y}%` }}
             onClick={() => onSelect(flight.id)}
           >
-            <span className="ps-packet-label" style={{ color: flight.color, borderColor: flight.color }}>
-              {flight.u < 0.5 ? "→ " : "← "}
-              {flight.label}
-            </span>
+            <span className="ps-hidden">{flight.label}</span>
             <span className="ps-arrow" style={{ background: flight.color, transform: `rotate(${flight.angle}deg)` }} />
           </button>
         ))}
+      </div>
+      </div>
+      <div className="ps-flight-list">
+        {drawn.flights.map(({ id, color, label, packet }) => (
+          <button type="button" key={id} style={{ color }} onClick={() => onSelect(id)} aria-pressed={selectedId === id}>
+            {indexed.byId.get(packet.from)?.label} → {indexed.byId.get(packet.to)?.label} · {label}
+          </button>
+        ))}
+      </div>
         {diagram ? (
           <DiagramCard diagram={diagram} es={es} className={overlayClass(scenario.devices)} />
         ) : (
           overlay !== "none" && <OverlayCard overlay={overlay} es={es} className={overlayClass(scenario.devices)} />
         )}
-      </div>
       <div className="ps-zoom">
         <button type="button" aria-label="Zoom out" onClick={() => { releaseFollow(); setScale((current) => stepScale(current, -1)); }}>−</button>
         <button
@@ -212,7 +223,7 @@ export function Topology({
           className={follow ? "on" : ""}
           onClick={() => {
             if (follow) releaseFollow();
-            else setFollow(true);
+            else { setScale(1); setPan({ x: 0, y: 0 }); setFollow(true); }
           }}
         >
           {follow ? (es ? "Sigue" : "Follow") : es ? "Fijo" : "Hold"}

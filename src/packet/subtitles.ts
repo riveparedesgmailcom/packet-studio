@@ -32,7 +32,7 @@ export function webvtt(scenario: Scenario, level: Level, es: boolean, window?: C
     const to = Math.min(beatEnd, end);
     if (to - from < 0.05) return;
     const mediaFrom = (from - start) / speed;
-    const mediaTo = Math.max((to - start) / speed, mediaFrom + 0.4 / speed);
+    const mediaTo = (to - start) / speed;
     lines.push(String(cue));
     cue += 1;
     lines.push(`${stamp(mediaFrom)} --> ${stamp(mediaTo)}`);

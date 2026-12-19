@@ -36,8 +36,15 @@ export function paintFrame(
   height: number,
 ) {
   const portrait = height > width;
-  const safeX = width * 0.1;
-  const safeY = height * 0.1;
+  ctx.save();
+  const scale = Math.min(width, height) / 720;
+  ctx.scale(scale, scale);
+  width /= scale;
+  height /= scale;
+  const safeX = width * 0.06;
+  const safeY = height * 0.055;
+  const usable = width - 2 * safeX;
+  ctx.textAlign = "left";
   ctx.fillStyle = COLORS.bg;
   ctx.fillRect(0, 0, width, height);
   const pattern = dotGrid(ctx);
@@ -53,20 +60,21 @@ export function paintFrame(
   ctx.font = "700 15px system-ui, sans-serif";
   ctx.fillText("PACKET STUDIO", safeX, safeY + 18);
   ctx.fillStyle = COLORS.text;
-  ctx.font = `700 ${portrait ? 22 : 28}px system-ui, sans-serif`;
   const title = es ? scenario.titleEs : scenario.title;
-  ctx.fillText(title.slice(0, portrait ? 42 : 72), safeX, safeY + (portrait ? 48 : 54));
+  const headingSize = portrait ? 28 : 32;
+  ctx.font = `700 ${headingSize}px system-ui, sans-serif`;
+  drawLines(ctx, title, safeX, safeY + 59, usable, headingSize + 5, 2);
   ctx.fillStyle = COLORS.muted;
-  ctx.font = "15px system-ui, sans-serif";
+  ctx.font = "19px system-ui, sans-serif";
   const stageTitle = beat ? (es ? beat.titleEs : beat.title) : "";
-  ctx.fillText(stageTitle.slice(0, portrait ? 48 : 90), safeX, safeY + (portrait ? 74 : 82));
+  drawLines(ctx, stageTitle, safeX, safeY + 128, usable, 24, 2);
 
-  const top = safeY + (portrait ? 96 : 108);
-  const captionTop = height * (portrait ? 0.68 : 0.74);
+  const top = safeY + 162;
+  const captionTop = height * (portrait ? 0.66 : 0.72);
   const left = safeX;
   const boxW = width - safeX * 2;
-  const boxH = Math.max(80, captionTop - top - 12);
-  const at = (x: number, y: number) => ({ x: left + (x / 100) * boxW, y: top + (y / 100) * boxH });
+  const boxH = captionTop - top - 52;
+  const at = (x: number, y: number) => ({ x: left + 60 + (x / 100) * (boxW - 120), y: top + 42 + (y / 100) * (boxH - 130) });
 
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -85,7 +93,7 @@ export function paintFrame(
   }
   ctx.setLineDash([]);
 
-  const artW = Math.max(portrait ? 64 : 78, Math.min(portrait ? 96 : 128, boxW / Math.max(3, scenario.devices.length)));
+  const artW = Math.max(portrait ? 64 : 78, Math.min(portrait ? 108 : 150, boxW / Math.max(3, scenario.devices.length)));
   const artH = artW * (140 / 180);
   for (const device of scenario.devices) {
     const p = at(device.x, device.y);
@@ -100,12 +108,12 @@ export function paintFrame(
       ctx.stroke();
     }
     ctx.fillStyle = COLORS.text;
-    ctx.font = `${portrait ? 13 : 15}px system-ui, sans-serif`;
+    ctx.font = "650 18px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(device.label, p.x, p.y + artH / 2 + 16);
+    ctx.fillText(device.label, p.x, p.y + artH / 2 + 17, portrait ? 128 : 180);
     ctx.fillStyle = COLORS.muted;
-    ctx.font = "12px ui-monospace, monospace";
-    ctx.fillText(device.ip, p.x, p.y + artH / 2 + 32);
+    ctx.font = "14px ui-monospace, monospace";
+    ctx.fillText(device.ip, p.x, p.y + artH / 2 + 37, portrait ? 128 : 180);
     ctx.textAlign = "left";
   }
 
@@ -118,7 +126,7 @@ export function paintFrame(
     ctx.stroke();
   }
 
-  for (const flight of frame.flights) {
+  for (const [i, flight] of frame.flights.entries()) {
     const p = at(flight.x, flight.y);
     ctx.save();
     ctx.translate(p.x, p.y);
@@ -128,15 +136,13 @@ export function paintFrame(
     ctx.roundRect(-16, -10, 32, 20, 5);
     ctx.fill();
     ctx.restore();
-    ctx.font = "13px system-ui, sans-serif";
+    const slot = boxW / frame.flights.length;
     const label = flight.label;
-    const chipW = Math.min(boxW * 0.46, ctx.measureText(label).width + 16);
-    const chipX = Math.min(left + boxW - chipW, Math.max(left, p.x + 14));
-    const chipY = Math.max(top, p.y - 36);
-    ctx.fillStyle = "#121e30";
-    ctx.fillRect(chipX, chipY, chipW, 22);
+    ctx.font = "600 18px system-ui, sans-serif";
     ctx.fillStyle = flight.color;
-    ctx.fillText(label, chipX + 8, chipY + 15, chipW - 12);
+    ctx.textAlign = "center";
+    ctx.fillText(label, left + slot * (i + 0.5), captionTop - 20, slot - 12);
+    ctx.textAlign = "left";
   }
 
   const caption = beat ? explanation(beat, level, es) : "";
@@ -149,37 +155,34 @@ export function paintFrame(
   ctx.strokeStyle = COLORS.line;
   ctx.strokeRect(capX, capY, capW, capH);
   ctx.fillStyle = COLORS.text;
-  ctx.font = `${portrait ? 15 : 17}px system-ui, sans-serif`;
-  const maxRows = Math.max(2, Math.floor((capH - 36) / 22));
-  wrap(ctx, caption, capX + 16, capY + 28, capW - 32, 22, maxRows);
-  ctx.fillStyle = COLORS.muted;
-  ctx.font = "12px system-ui, sans-serif";
-  const footer = es ? "Subtítulos en imagen · el audio se añade aparte" : "Burned-in captions · audio is added separately";
-  ctx.fillText(footer, capX + 16, capY + capH - 12);
+  ctx.font = `${portrait ? 25 : 21}px system-ui, sans-serif`;
+  const lineHeight = portrait ? 34 : 27;
+  const next = scenario.beats.find(item => item.t > time)?.t ?? scenario.duration;
+  const progress = beat ? (time - beat.t) / Math.max(0.01, next - beat.t) : 0;
+  drawLines(ctx, caption, capX + 22, capY + 34, capW - 44, lineHeight,
+    Math.max(1, Math.floor((capH - 32) / lineHeight)), progress);
+  ctx.restore();
 }
 
-function wrap(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  max: number,
-  line: number,
-  rows: number,
-) {
-  const words = text.split(/\s+/);
+function drawLines(ctx: CanvasRenderingContext2D, value: string, x: number, y: number,
+  width: number, step: number, rows: number, progress?: number) {
+  const lines: string[] = [];
   let row = "";
-  let cursor = y;
-  let count = 0;
-  for (const word of words) {
-    const next = row ? `${row} ${word}` : word;
-    if (ctx.measureText(next).width > max && row) {
-      ctx.fillText(row, x, cursor);
+  for (const word of value.trim().split(/\s+/)) {
+    const next = row ? row + " " + word : word;
+    if (row && ctx.measureText(next).width > width) {
+      lines.push(row);
       row = word;
-      cursor += line;
-      count += 1;
-      if (count >= rows) return;
     } else row = next;
   }
-  if (row && count < rows) ctx.fillText(row, x, cursor);
+  if (row) lines.push(row);
+  const pages = Math.ceil(lines.length / rows);
+  const start = progress === undefined ? 0 : Math.max(0, Math.min(pages - 1, Math.floor(progress * pages))) * rows;
+  lines.slice(start, start + rows).forEach((line, i) => {
+    if (progress === undefined && i === rows - 1 && lines.length > rows) {
+      while (line && ctx.measureText(line + "…").width > width) line = line.slice(0, -1);
+      line = line.trimEnd() + "…";
+    }
+    ctx.fillText(line, x, y + step * i, width);
+  });
 }

@@ -141,6 +141,9 @@ export function RecordClip({
       speed,
       fps,
     });
+    if (url) URL.revokeObjectURL(url);
+    setUrl(null);
+    setAudioNote(null);
     setBusy(true);
     setError(null);
     setProgress(0);
@@ -212,9 +215,12 @@ export function RecordClip({
       }
       recorder.stop();
       await stopped;
+      if (cancelRef.current) {
+        setProgress(0);
+        return;
+      }
       const blob = new Blob(chunks, { type: chosen.mime });
-      if (blob.size < 800 && !cancelRef.current) throw new Error("empty");
-      if (url) URL.revokeObjectURL(url);
+      if (blob.size < 800) throw new Error("empty");
       const name = `${scenario.id}.${chosen.extension}`;
       setFileName(name);
       setUrl(URL.createObjectURL(blob));

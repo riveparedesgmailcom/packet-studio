@@ -137,3 +137,30 @@ dialog.ps-dialog::backdrop { background: #030711c9; }
   .ps-pulse { animation: none; opacity: 1; }
   .ps-camera { transition: none !important; }
 }
+
+/* Keep the motion area independent from the controls and explanatory panels. */
+.ps button.ps-primary, .ps button.ps-primary:hover { background: var(--mint); color: #092421; }
+.ps-stage { height:auto; display:flex; flex-direction:column; padding-top:56px; container-type:inline-size; }
+.ps-map { position:relative; overflow:hidden; flex:1 0 auto; height:clamp(310px,43vh,570px); }
+.ps-camera { inset:50px 76px 94px; }
+.ps-node { transform:translateX(-50%); }
+.ps-meta { overflow-wrap:anywhere; }
+.ps-node-label { font-size:15px; }
+.ps-art svg { width:116px; }
+.ps button.ps-packet, .ps button.ps-packet:hover { background:transparent; padding:0; width:36px; height:36px; min-height:0; border:0; transform:translate(-50%,-50%); justify-content:center; }
+.ps-arrow { width:22px; height:16px; margin:0; clip-path:polygon(0 0,62% 0,100% 50%,62% 100%,0 100%,22% 50%); }
+.ps-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.ps-flight-list { min-height:52px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:5px 10px; }
+.ps .ps-flight-list button { font-size:14px; padding:6px 12px; min-height:40px; overflow-wrap:anywhere; }
+.ps-flight-list button[aria-pressed=true] { border-color:currentColor; }
+.ps-stage > .ps-card { position:static; width:auto; margin:0 14px 12px; }
+.ps-stage:fullscreen { overflow:auto; }
+@container (max-width: 640px) {
+  .ps-camera { inset:42px 48px 88px; }
+  .ps-node { width:clamp(62px,21cqw,100px); }
+  .ps-node-label { font-size:12px; }
+  .ps-node-ip { font-size:10px; }
+  .ps-art svg { width:clamp(58px,18cqw,90px); }
+  .ps-meta { top:34px; }
+  .ps-map { height:clamp(260px,36vh,380px); }
+}

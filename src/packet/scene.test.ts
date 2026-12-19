@@ -93,3 +93,11 @@ describe("export range and cues", () => {
     if (short.ok) assert.ok(Math.abs(short.align.consumed - 6) < 1e-9);
   });
 });
+
+it("clips short cues at both the next stage and the export boundary", () => {
+  const track = webvtt(SCENARIOS.heartbleed!, "intermediate", false, {start: 41.9, end: 42.1, speed: 2});
+  assert.deepEqual(track.split("\n").filter(line => line.includes("-->")), [
+    "00:00:00.000 --> 00:00:00.050",
+    "00:00:00.050 --> 00:00:00.100",
+  ]);
+});

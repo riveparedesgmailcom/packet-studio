@@ -14,8 +14,23 @@ try {
   await page.getByRole("heading", { name: /CVE-2026-155940/ }).waitFor({ timeout: 40000 });
   await page.getByRole("button", { name: "Play" }).click();
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: "artifacts/cve-2026-155940.png" });
+
   await page.getByRole("button", { name: "Pause" }).click();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    const stage = page.locator(".ps-stage");
+    await stage.locator(".ps-node-label").first().waitFor();
+    await stage.screenshot({ path: "artifacts/topology-" + width + ".png" });
+    const clipped = await stage.evaluate((root) => {
+      const bounds = root.getBoundingClientRect();
+      return [...root.querySelectorAll(".ps-node-label, .ps-art svg")].some(node => {
+        const box = node.getBoundingClientRect();
+        return box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom;
+      });
+    });
+    if (clipped) errors.push("Device outside stage at " + width);
+  }
+  await page.screenshot({ path: "artifacts/cve-2026-155940.png", fullPage: true });
   await page.getByRole("button", { name: "Export", exact: true }).click();
   await page.getByLabel("Export scope").selectOption("stage");
   await page.getByLabel("Export speed").selectOption("4");
