@@ -33,7 +33,7 @@ await page.getByLabel("Language").selectOption("es");
 await page.getByRole("button", { name: "Reproducir" }).click();
 await page.waitForTimeout(250);
 await page.getByRole("button", { name: "Pausa" }).click();
-await page.getByText("Exportar", { exact: true }).click();
+await page.getByRole("button", { name: "Exportar", exact: true }).click();
 await page.getByLabel("Export scope").selectOption("stage");
 await page.getByLabel("Export speed").selectOption("4");
 await page.getByLabel("Resolution").selectOption("1280x720");

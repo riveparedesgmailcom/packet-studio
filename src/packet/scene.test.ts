@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { invalidExportRange } from "./export-plan.ts";
+import { alignImportedAudio, invalidExportRange } from "./export-plan.ts";
 import { pathPoints, pointAlong, segmentIndex } from "./routing.ts";
 import { SCENARIOS } from "./scenarios.ts";
 import { frameScene, hopIndex, indexScene, pointOn, routeFor } from "./scene.ts";
@@ -62,5 +62,34 @@ describe("export range and cues", () => {
     assert.match(full, /^WEBVTT/);
     assert.match(slice, /00:00:00\.000 -->/);
     assert.equal(slice.includes("00:00:18.000"), false);
+    const half = webvtt(heart, "beginner", false, { start: 18, end: 30, speed: 0.5 });
+    const twice = webvtt(heart, "beginner", false, { start: 18, end: 30, speed: 2 });
+    const four = webvtt(heart, "beginner", false, { start: 18, end: 30, speed: 4 });
+    assert.match(half, /00:00:00\.000 --> 00:00:24\.000/);
+    assert.match(twice, /00:00:00\.000 --> 00:00:06\.000/);
+    assert.match(four, /00:00:00\.000 --> 00:00:03\.000/);
+    assert.match(webvtt(heart, "beginner", false, { start: 0, end: 8, speed: 4 }), /00:00:00\.000 --> 00:00:02\.000/);
+  });
+
+  it("keeps imported audio on the same lesson sample at every export speed", () => {
+    const span = { start: 10, end: 18 };
+    for (const speed of [0.5, 1, 2, 4]) {
+      const aligned = alignImportedAudio(span, speed, 120);
+      assert.equal(aligned.ok, true);
+      if (!aligned.ok) continue;
+      assert.equal(aligned.align.rate, speed);
+      assert.equal(aligned.align.offset, 10);
+      assert.ok(Math.abs(aligned.align.mediaSeconds - 8 / speed) < 1e-9);
+      assert.ok(Math.abs(aligned.align.consumed - 8) < 1e-9);
+      const lessonTime = 14;
+      const mediaTime = (lessonTime - span.start) / speed;
+      const heard = aligned.align.offset + mediaTime * aligned.align.rate;
+      assert.ok(Math.abs(heard - lessonTime) < 1e-9, `${speed}× heard ${heard}`);
+    }
+    const early = alignImportedAudio({ start: 30, end: 40 }, 2, 12);
+    assert.equal(early.ok, false);
+    const short = alignImportedAudio({ start: 4, end: 20 }, 4, 10);
+    assert.equal(short.ok, true);
+    if (short.ok) assert.ok(Math.abs(short.align.consumed - 6) < 1e-9);
   });
 });

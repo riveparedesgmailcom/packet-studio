@@ -352,7 +352,7 @@ export function Studio() {
         </div>
       </dialog>
 
-      <dialog ref={kitRef}>
+      <dialog ref={kitRef} className="ps-dialog">
         <div className="ps-spread" style={{ display: "flex", justifyContent: "space-between" }}>
           <h2>{es ? "Sistema visual" : "Design kit"}</h2>
           <button type="button" className="ps-flat" onClick={() => kitRef.current?.close()}>{es ? "Cerrar" : "Close"}</button>
@@ -373,7 +373,7 @@ export function Studio() {
         </div>
       </dialog>
 
-      <dialog ref={exportRef}>
+      <dialog ref={exportRef} className="ps-dialog">
         <div className="ps-spread" style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
           <h2>{es ? "Exportar" : "Export"}</h2>
           <button type="button" className="ps-flat" onClick={() => exportRef.current?.close()}>{es ? "Cerrar" : "Close"}</button>

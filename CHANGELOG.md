@@ -5,7 +5,7 @@
 - The production studio uses the design-preview system: navy panels, dotted stage, isometric device art, mint / lilac / coral traffic, four views, caption, transport, and a chapter rail.
 - Live playback and the recorder share one scene cache. Routes, curves, and cumulative distances are computed when the lesson changes, not on every frame.
 - The playback clock updates the stage and the transport without re-rendering the rest of the page on each frame.
-- Partial subtitle downloads are rebased to the export window. An imported audio file starts at the exported range and follows the export speed. A range that is inverted, outside the lesson, or shorter than 0.2s is rejected.
+- Subtitle cues are media timestamps: a partial range is rebased to the export window, then divided by the export speed (0.5×, 1×, 2×, 4×). Imported audio uses that same speed and starts at the lesson time of the window, so a sample at lesson time T is heard when the picture shows T. A range that is inverted, outside the lesson, or shorter than 0.2s is rejected.
 - Recording still does not synthesize speech into the file. The design prototype is not embedded.
 
 ## 0.9.3

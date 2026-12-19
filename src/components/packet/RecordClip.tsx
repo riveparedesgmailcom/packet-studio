@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PlaybackClock } from "../../packet/clock";
-import { exportWindow, frameCount, invalidExportRange, narrationScript, type ExportScope } from "../../packet/export-plan";
+import { alignImportedAudio, exportWindow, frameCount, invalidExportRange, narrationScript, type ExportScope } from "../../packet/export-plan";
 import type { Level } from "../../packet/levels";
 import { explanation } from "../../packet/levels";
 import { preparePaint, paintFrame } from "../../packet/paint";
@@ -159,20 +159,21 @@ export function RecordClip({
       const canvasStream = canvas.captureStream(fps);
       const tracks = [...canvasStream.getVideoTracks()];
       let mixedAudio = false;
+      let audioShort = false;
       const buffer = audioRef.current;
-      if (buffer) {
+      const aligned = buffer ? alignImportedAudio(span, speed, buffer.duration) : null;
+      if (buffer && aligned?.ok) {
         audioCtx = new AudioContext();
+        if (audioCtx.state === "suspended") await audioCtx.resume();
         const dest = audioCtx.createMediaStreamDestination();
         source = audioCtx.createBufferSource();
         source.buffer = buffer;
-        source.playbackRate.value = speed;
+        source.playbackRate.value = aligned.align.rate;
         source.connect(dest);
-        const offset = Math.min(Math.max(0, span.start), Math.max(0, buffer.duration - 0.05));
-        if (span.start < buffer.duration) source.start(0, offset);
-        else source = null;
-        if (source && dest.stream.getAudioTracks().length > 0) {
+        if (dest.stream.getAudioTracks().length > 0) {
           tracks.push(...dest.stream.getAudioTracks());
           mixedAudio = true;
+          audioShort = aligned.align.consumed + 0.05 < span.end - span.start;
         }
       }
       stream = new MediaStream(tracks);
@@ -185,6 +186,7 @@ export function RecordClip({
         recorder!.onstop = () => resolve();
       });
       recorder.start(200);
+      if (source && aligned?.ok) source.start(0, aligned.align.offset);
       const frames = frameCount(span, fps, speed);
       const origin = performance.now();
       let shown = -1;
@@ -218,12 +220,22 @@ export function RecordClip({
       setUrl(URL.createObjectURL(blob));
       setAudioNote(
         mixedAudio
-          ? es
-            ? "El archivo incluye el audio importado, alineado al inicio del tramo y a la velocidad."
-            : "The file includes the imported audio, aligned to the range start and playback speed."
-          : es
-            ? "El archivo no tiene pista de audio. Importe un archivo o use la narración en vivo."
-            : "The file has no audio track. Import a file, or use live narration.",
+          ? audioShort
+            ? es
+              ? "El audio importado es más corto que este tramo y termina antes. El inicio y la velocidad sí coinciden."
+              : "The imported audio is shorter than this export, so it ends early. Its start and speed still match."
+            : aligned && !aligned.ok
+              ? es
+                ? aligned.reason
+                : aligned.reason
+            : es
+              ? "El archivo incluye el audio importado. Empieza en el tiempo de la lección y usa la velocidad de exportación."
+              : "The file includes the imported audio. It starts at this lesson time and plays at the export speed."
+          : aligned && !aligned.ok
+            ? aligned.reason
+            : es
+              ? "El archivo no tiene pista de audio. Importe un archivo o use la narración en vivo."
+              : "The file has no audio track. Import a file, or use live narration.",
       );
     } catch {
       setError(
@@ -271,7 +283,7 @@ export function RecordClip({
               speed,
               fps,
             });
-            const track = scope === "lesson" ? webvtt(scenario, level, es) : webvtt(scenario, level, es, span);
+            const track = webvtt(scenario, level, es, { start: span.start, end: span.end, speed });
             downloadText(`${scenario.id}.vtt`, track, "text/vtt");
           }}>
             {es ? "Subtítulos" : "Subtitles"}

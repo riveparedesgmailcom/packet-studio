@@ -44,10 +44,10 @@
 .ps-search { display: flex; gap: 8px; flex: 1; min-width: min(100%, 280px); }
 .ps-search input { flex: 1; background: #162236; border: 1px solid var(--line); border-radius: 9px; min-height: 44px; padding: 8px 12px; }
 .ps-work { display: grid; grid-template-columns: minmax(0, 1fr) 322px; gap: 16px; margin-top: 18px; }
-.ps-box, .ps dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; }
-.ps dialog:not([open]) { display: none; }
-.ps dialog[open] { display: block; width: min(850px, 94vw); max-height: 88dvh; overflow: auto; padding: 22px; color: inherit; }
-.ps dialog::backdrop { background: #030711c9; }
+.ps-box { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; }
+dialog.ps-dialog:not([open]) { display: none !important; }
+dialog.ps-dialog[open] { display: block; width: min(850px, 94vw); max-height: 88dvh; overflow: auto; padding: 22px; color: inherit; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+dialog.ps-dialog::backdrop { background: #030711c9; }
 .ps-nav { overflow: auto; padding: 10px; border-bottom: 1px solid var(--line); gap: 4px; }
 .ps-nav button { white-space: nowrap; background: none; border-color: transparent; color: var(--muted); }
 .ps-nav button.on { background: #1b3040; color: var(--mint); border-color: #28495a; }
