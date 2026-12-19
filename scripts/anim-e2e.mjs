@@ -37,6 +37,9 @@ try {
   await logs.getByText(/route=restricted/).waitFor({ timeout: 5000 });
   if (await logs.locator("code").count() !== 2) throw new Error("Missing incident evidence");
   await logs.screenshot({ path: "artifacts/incident.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await logs.screenshot({ path: "artifacts/incident-mobile.png" });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: "Export", exact: true }).click();
   await page.getByLabel("Export scope").selectOption("stage");
   await page.getByLabel("Export speed").selectOption("4");
