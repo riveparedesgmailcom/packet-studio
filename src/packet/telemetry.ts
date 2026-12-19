@@ -63,7 +63,7 @@ const specific: Record<string, Profile> = {
   "CVE-2026-155940": route,
   "CVE-2014-0160": [
     "tls.debug heartbeat=received length_check=mismatch",
-    "tls.debug heartbeat=sent extra_memory_bytes=64",
+    "tls.debug heartbeat=sent extra_memory_bytes=present",
     "Only an instrumented TLS endpoint sees these example fields. The extra bytes indicate disclosure. Ordinary access logs may show nothing.",
     "Estos campos requieren instrumentación del servidor TLS. Los bytes adicionales indican exposición. Los registros habituales pueden no mostrar nada.",
   ],
@@ -132,6 +132,15 @@ const reviewed: Record<string, string> = {
 
 // Lesson time, independent of playback speed. Keep signals out of the patch stage.
 function incidentTimes(s: Scenario, id: string) {
+  if (s.id === "heartbleed") {
+    const request = s.packets.find(p => p.start >= (s.beats[3]?.t ?? 30));
+    const reply = s.packets.find(p => p.start >= (s.beats[4]?.t ?? 42));
+    if (request && reply) return [request.start + request.travel, reply.start];
+  }
+  if (s.id === "log4shell") {
+    const lookup = s.packets.find(p => p.label === "Outbound lookup");
+    if (lookup) return [lookup.start, lookup.start + lookup.travel + 1];
+  }
   const stages = s.beats.filter(b => !/^(corrected|patched|remediation|defenders)$/i.test(b.stage));
   const offsets: Record<string, number[]> = {
     "CVE-2014-0160": [3, 4], "CVE-2021-44228": [3, 3], "CVE-2014-6271": [2, 3],

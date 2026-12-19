@@ -16,6 +16,7 @@ export function Topology({
   overlay,
   selectedId,
   onSelect,
+  onJump,
   diagram,
   es = false,
   focus,
@@ -26,6 +27,7 @@ export function Topology({
   overlay: Overlay;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onJump?: (t: number) => void;
   diagram?: Diagram;
   es?: boolean;
   focus?: string;
@@ -169,7 +171,7 @@ export function Topology({
           {indexed.links
             .filter((link) => drawn.hotEdges.has(link.key))
             .map((link) => (
-              <polyline key={`hot-${link.key}`} points={link.points} fill="none" stroke={COLORS.mint} strokeWidth="1.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <polyline key={`hot-${link.key}`} points={link.points} fill="none" stroke={COLORS.mint} strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             ))}
         </svg>
         <Devices devices={scenario.devices} hotKey={hotKey} />
@@ -191,6 +193,11 @@ export function Topology({
       </div>
       </div>
       <div className="ps-flight-list">
+        {onJump && !drawn.flights.length && scenario.packets[0] && time < scenario.packets[0].start && (
+          <button type="button" className="ps-jump" onClick={() => onJump(scenario.packets[0]!.start)}>
+            {es ? "Ir al primer evento" : "Skip to first event"} · {scenario.packets[0].start}s →
+          </button>
+        )}
         {drawn.flights.map(({ id, color, label, packet }) => (
           <button type="button" key={id} style={{ color }} onClick={() => onSelect(id)} aria-pressed={selectedId === id}>
             {indexed.byId.get(packet.from)?.label} → {indexed.byId.get(packet.to)?.label} · {label}
@@ -248,7 +255,7 @@ export function Topology({
 
 const StaticLinks = memo(function StaticLinks({ links }: { links: { key: string; points: string }[] }) {
   return links.map((link) => (
-    <polyline key={link.key} points={link.points} fill="none" stroke="#39546d" strokeWidth="0.7" strokeDasharray="1.4 1.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    <polyline key={link.key} points={link.points} fill="none" stroke="#7099bb" strokeWidth="1.4" strokeDasharray="5 5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
   ));
 });
 

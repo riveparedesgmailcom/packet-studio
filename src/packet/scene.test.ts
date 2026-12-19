@@ -121,7 +121,8 @@ it("separates lab impact from suspicious activity and avoids unsupported attribu
 it("anchors observations to the Heartbleed check and reply before the patch", () => {
   const h = SCENARIOS.heartbleed!;
   const log = incidentExample(h)!;
-  assert.equal(log.times[0], h.beats[3]!.t);
+  assert.equal(log.times[0], 35.2);
+  assert.equal(log.times[1], 43);
   assert.ok(log.times[1]! >= h.beats[4]!.t && log.times[1]! < h.beats[5]!.t);
   assert.equal(incidentExample(SCENARIOS.log4shell!)!.supplemental.length, 2);
 });

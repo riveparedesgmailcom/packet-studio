@@ -20,6 +20,7 @@ import {
 } from "./retrieve.ts";
 import {
   factsFromCveRecord,
+  impactsFromVector,
   lessonFromSources,
   type PartialFacts,
   type SourceHit,
@@ -366,4 +367,8 @@ test("class lessons reflect the current advisory without sharing the previous ri
   assert.match(a, /Alpha according to CVSS: service disruption/);
   assert.match(b, /Beta according to CVSS: data exposure/);
   assert.doesNotMatch(b, /Alpha/);
+});
+
+test("uses vulnerable-system impact fields for CVSS 4 and ignores subsequent systems", () => {
+  assert.deepEqual(impactsFromVector("CVSS:4.0/AV:N/VC:H/VI:N/VA:L/SC:N/SI:H/SA:N"), ["confidentiality", "availability"]);
 });

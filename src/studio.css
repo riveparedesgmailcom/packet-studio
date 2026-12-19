@@ -260,3 +260,23 @@ dialog.ps-dialog[open] { margin:auto; }
   .ps-transport select { grid-column:span 2; }
   .ps-pad { padding:12px; }
 }
+
+.ps button.ps-live { width:100%; display:flex; align-items:center; justify-content:space-between; background:#151d34; color:#c4b7fe; border:solid var(--line); border-width:1px 0 0; border-radius:0; font:var(--mono); padding:9px 16px; min-height:38px; }
+.ps .ps-live span:last-child::after { content:" ↗"; }
+.ps button.ps-live:hover { background:#232b47; }
+.ps .ps-flight-list .ps-jump { background:transparent; border:0; color:var(--mint); }
+.ps-flight-list:empty { min-height:52px; }
+.ps .ps-titlebar select { font-size:15px; }
+.ps-rail .ps-pad p { overflow-wrap:anywhere; }
+@media(max-width:700px) {
+  .ps-work > section { display:flex; flex-direction:column; }
+  .ps-caption { order:3; }
+  .ps button.ps-live { padding:7px 10px; font-size:12px; }
+  .ps .ps-transport { padding:6px 8px; gap:4px; }
+  .ps .ps-transport button { font-size:clamp(12px,3.4vw,14px); }
+  .ps .ps-transport select,.ps .ps-transport button:nth-last-child(-n+2) { min-height:36px; }
+  .ps-map { height:clamp(224px,27vh,300px); }
+  .ps-zoom { top:6px; }
+  .ps .ps-titlebar select { font-size:14px; }
+  .ps .ps-nav button { font-size:clamp(12px,3.5vw,14px); }
+}

@@ -13,9 +13,15 @@ try {
   await page.goto(base, { waitUntil: "networkidle" });
   for (const width of [390, 1366]) {
     await page.setViewportSize({width,height:width === 390 ? 844 : 900});
+    const play = await page.getByRole("button", {name:"Play",exact:true}).boundingBox();
+    if (!play || play.y + play.height > (width === 390 ? 844 : 900)) errors.push("Playback below viewport " + width);
     await page.screenshot({path:"artifacts/home-" + width + ".png",fullPage:true});
   }
   await page.setViewportSize({width:1280,height:800});
+  await page.getByRole("button",{name:/Skip to first event/}).click();
+  await page.locator(".ps-packet").first().waitFor({timeout:5000});
+  await page.locator(".ps-live").click();
+  await page.getByTestId("incident").waitFor({timeout:5000});
   await page.getByLabel("Search").fill("CVE-2026-155940");
   await page.getByRole("button", { name: "Show" }).click();
   await page.getByRole("heading", { name: /CVE-2026-155940/ }).waitFor({ timeout: 40000 });

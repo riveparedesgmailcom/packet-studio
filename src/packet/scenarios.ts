@@ -687,7 +687,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       {
         t: 18,
         stage: "Healthy heartbeat",
-        title: "A honest length matches the payload",
+        title: "The length matches the payload",
         titleEs: "Una longitud honesta coincide con la carga",
         body: "The sender says “here are N payload bytes, please echo them.” A correct implementation copies N bytes and sends them back. The memory beside the payload stays on the server.",
         bodyEs: "El emisor dice “aquí hay N bytes, devuélvelos”. Una implementación correcta copia N bytes. La memoria junto a la carga se queda en el servidor.",
@@ -834,7 +834,7 @@ export const SCENARIOS: Record<string, Scenario> = {
         length: "16400",
         purpose: "The response is far larger than the request payload. The extra region is unlabeled process memory. This view does not recover or display real secrets.",
         purposeEs: "La respuesta es mucho mayor que la carga pedida. La región extra es memoria del proceso sin etiquetar. Esta vista no recupera secretos reales.",
-        defender: "Response size inconsistent with a honest heartbeat echo.",
+        defender: "Response size inconsistent with a normal heartbeat echo.",
         layers: [{ name: "Heartbeat", rows: [["Returned", "claimed length"], ["Content", "abstract memory blocks"]] }],
       }),
       pkt({

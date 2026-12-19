@@ -41,7 +41,7 @@ function pictureLimits(scenario: Scenario, es: boolean): string {
 }
 
 function confidenceLabel(scenario: Scenario, es: boolean): string {
-  if (scenario.confidence === "reviewed") return es ? "Verificado" : "Verified";
+  if (scenario.confidence === "reviewed") return es ? "Revisado" : "Reviewed";
   if (scenario.confidence === "generated") return es ? "Con fuentes" : "Source-supported";
   if (scenario.confidence === "conceptual") return es ? "Conceptual" : "Conceptual";
   return es ? "Solo información" : "Information only";
@@ -315,6 +315,7 @@ export function Studio() {
               clock={clock}
               scenario={scenario}
               view={view}
+              onLogs={() => setView("analyst")}
               es={es}
               level={level}
               selectedId={selectedId}
@@ -423,6 +424,7 @@ export function Studio() {
 }
 
 function Stage({
+  onLogs,
   clock,
   scenario,
   view,
@@ -436,6 +438,7 @@ function Stage({
   clock: PlaybackClock;
   scenario: Scenario;
   view: View;
+  onLogs: () => void;
   es: boolean;
   level: Level;
   selectedId: string | null;
@@ -455,6 +458,7 @@ function Stage({
         <Topology
           scenario={scenario}
           time={time}
+          onJump={(t) => onSeek(t + 0.1)}
           overlay={beat?.overlay ?? "none"}
           diagram={beat?.diagram}
           focus={beat?.focus}
@@ -470,11 +474,11 @@ function Stage({
       )}
       {view === "inspector" && <InspectorView scenario={scenario} packet={selected} es={es} advanced={level === "advanced"} />}
       {view === "analyst" && <AnalystView events={events} time={time} es={es} scenario={scenario} onSeek={onSeek} />}
-      {view === "network" && incident && <div className="ps-live">
+      {view === "network" && incident && <button type="button" className="ps-live" onClick={onLogs}>
         <span>{es ? "Registros simulados" : "Simulated logs"} · {count}/2</span>
         {count ? <span>{count === 1 ? (es ? "Actividad sospechosa" : "Suspicious activity") : (es ? "Posible impacto" : "Possible impact")}</span>
           : <span>{es ? "Primer evento" : "First event"} · {incident.times[0].toFixed(1)}s</span>}
-      </div>}
+      </button>}
       <div className="ps-caption">
         <span className="ps-kicker">{beat ? (es ? beat.titleEs : beat.title) : ""}</span>
         <p>{body}</p>
