@@ -23,7 +23,7 @@ try {
   await page.locator(".ps-live").click();
   await page.getByTestId("incident").waitFor({timeout:5000});
   await page.getByLabel("Search").fill("CVE-2026-155940");
-  await page.getByRole("button", { name: "Show" }).click();
+  await page.getByRole("button", { name: "Show", exact: true }).click();
   await page.getByRole("heading", { name: /CVE-2026-155940/ }).waitFor({ timeout: 40000 });
   await page.getByRole("button", { name: "Play" }).click();
   await page.waitForTimeout(1200);
