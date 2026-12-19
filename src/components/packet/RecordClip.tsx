@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { exportWindow, frameCount, narrationScript, type ExportScope } from "../../packet/export-plan";
+import type { PlaybackClock } from "../../packet/clock";
+import { alignImportedAudio, exportWindow, frameCount, invalidExportRange, narrationScript, type ExportScope } from "../../packet/export-plan";
 import type { Level } from "../../packet/levels";
 import { explanation } from "../../packet/levels";
-import { paintFrame } from "../../packet/paint";
+import { preparePaint, paintFrame } from "../../packet/paint";
 import { activeBeat } from "../../packet/timeline";
 import { webvtt } from "../../packet/subtitles";
 import type { Scenario } from "../../packet/types";
@@ -51,13 +52,13 @@ export function RecordClip({
   level,
   es,
   playing,
-  time,
+  clock,
 }: {
   scenario: Scenario;
   level: Level;
   es: boolean;
   playing: boolean;
-  time: number;
+  clock: PlaybackClock;
 }) {
   const [ready, setReady] = useState<Encoded[]>([]);
   const [scope, setScope] = useState<ExportScope>("lesson");
@@ -99,40 +100,60 @@ export function RecordClip({
       spoken.current = "";
       return;
     }
-    const beat = activeBeat(scenario.beats, time);
-    if (!beat) return;
-    const key = `${beat.t}:${level}:${es ? "es" : "en"}`;
-    if (spoken.current === key) return;
-    spoken.current = key;
-    const utterance = new SpeechSynthesisUtterance(explanation(beat, level, es));
-    utterance.lang = es ? "es-ES" : "en-US";
-    utterance.rate = rate;
-    utterance.volume = volume;
-    const match = voices.find((item) => item.name === voice);
-    if (match) utterance.voice = match;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(utterance);
-  }, [narrate, playing, time, scenario, level, es, rate, volume, voice, voices]);
+    const tick = () => {
+      const beat = activeBeat(scenario.beats, clock.getTime());
+      if (!beat) return;
+      const key = `${beat.t}:${level}:${es ? "es" : "en"}`;
+      if (spoken.current === key) return;
+      spoken.current = key;
+      const utterance = new SpeechSynthesisUtterance(explanation(beat, level, es));
+      utterance.lang = es ? "es-ES" : "en-US";
+      utterance.rate = rate;
+      utterance.volume = volume;
+      const match = voices.find((item) => item.name === voice);
+      if (match) utterance.voice = match;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utterance);
+    };
+    tick();
+    return clock.subscribe(tick);
+  }, [narrate, playing, clock, scenario, level, es, rate, volume, voice, voices]);
 
   const record = async () => {
     const chosen = ready.find((item) => item.id === encoding) ?? ready[0];
     if (!chosen) return;
     const size = RESOLUTIONS.find((item) => item.id === resolution) ?? RESOLUTIONS[1]!;
+    const now = clock.getTime();
+    const requestedStart = Math.max(0, now - 2);
+    const requestedEnd = Math.min(scenario.duration, now + 8);
+    if (scope === "range") {
+      const problem = invalidExportRange(scenario.duration, requestedStart, requestedEnd);
+      if (problem) {
+        setError(problem);
+        return;
+      }
+    }
     const span = exportWindow(scenario, {
       scope,
-      stage: activeBeat(scenario.beats, time)?.stage,
-      rangeStart: Math.max(0, time - 2),
-      rangeEnd: Math.min(scenario.duration, time + 8),
+      stage: activeBeat(scenario.beats, now)?.stage,
+      rangeStart: requestedStart,
+      rangeEnd: requestedEnd,
       speed,
       fps,
     });
+    if (url) URL.revokeObjectURL(url);
+    setUrl(null);
+    setAudioNote(null);
     setBusy(true);
     setError(null);
     setProgress(0);
     cancelRef.current = false;
     let recorder: MediaRecorder | null = null;
     let audioCtx: AudioContext | null = null;
+    let stream: MediaStream | null = null;
+    let source: AudioBufferSourceNode | null = null;
     try {
+      await preparePaint();
       const canvas = document.createElement("canvas");
       canvas.width = size.width;
       canvas.height = size.height;
@@ -141,17 +162,24 @@ export function RecordClip({
       const canvasStream = canvas.captureStream(fps);
       const tracks = [...canvasStream.getVideoTracks()];
       let mixedAudio = false;
-      if (audioRef.current) {
+      let audioShort = false;
+      const buffer = audioRef.current;
+      const aligned = buffer ? alignImportedAudio(span, speed, buffer.duration) : null;
+      if (buffer && aligned?.ok) {
         audioCtx = new AudioContext();
+        if (audioCtx.state === "suspended") await audioCtx.resume();
         const dest = audioCtx.createMediaStreamDestination();
-        const source = audioCtx.createBufferSource();
-        source.buffer = audioRef.current;
+        source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = aligned.align.rate;
         source.connect(dest);
-        source.start();
-        tracks.push(...dest.stream.getAudioTracks());
-        mixedAudio = dest.stream.getAudioTracks().length > 0;
+        if (dest.stream.getAudioTracks().length > 0) {
+          tracks.push(...dest.stream.getAudioTracks());
+          mixedAudio = true;
+          audioShort = aligned.align.consumed + 0.05 < span.end - span.start;
+        }
       }
-      const stream = new MediaStream(tracks);
+      stream = new MediaStream(tracks);
       recorder = new MediaRecorder(stream, { mimeType: chosen.mime });
       const chunks: Blob[] = [];
       recorder.ondataavailable = (event) => {
@@ -161,30 +189,59 @@ export function RecordClip({
         recorder!.onstop = () => resolve();
       });
       recorder.start(200);
+      if (source && aligned?.ok) source.start(0, aligned.align.offset);
       const frames = frameCount(span, fps, speed);
+      const origin = performance.now();
+      let shown = -1;
       for (let i = 0; i <= frames; i += 1) {
         if (cancelRef.current) break;
         const t = Math.min(span.end, span.start + (i / fps) * speed);
         paintFrame(ctx, scenario, t, level, es, size.width, size.height);
-        setProgress(Math.round((i / frames) * 100));
-        await new Promise((resolve) => setTimeout(resolve, 1000 / fps));
+        const next = Math.round((i / frames) * 100);
+        if (next !== shown) {
+          shown = next;
+          setProgress(next);
+        }
+        const due = origin + ((i + 1) * 1000) / fps;
+        const wait = due - performance.now();
+        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+      if (source) {
+        try {
+          source.stop();
+        } catch {
+          /* already ended */
+        }
       }
       recorder.stop();
       await stopped;
+      if (cancelRef.current) {
+        setProgress(0);
+        return;
+      }
       const blob = new Blob(chunks, { type: chosen.mime });
       if (blob.size < 800) throw new Error("empty");
-      if (url) URL.revokeObjectURL(url);
       const name = `${scenario.id}.${chosen.extension}`;
       setFileName(name);
       setUrl(URL.createObjectURL(blob));
       setAudioNote(
         mixedAudio
-          ? es
-            ? "El archivo incluye el audio importado."
-            : "The file includes the imported audio track."
-          : es
-            ? "El archivo no tiene pista de audio. Importe un archivo o use la narración en vivo."
-            : "The file has no audio track. Import a file, or use live narration.",
+          ? audioShort
+            ? es
+              ? "El audio importado es más corto que este tramo y termina antes. El inicio y la velocidad sí coinciden."
+              : "The imported audio is shorter than this export, so it ends early. Its start and speed still match."
+            : aligned && !aligned.ok
+              ? es
+                ? aligned.reason
+                : aligned.reason
+            : es
+              ? "El archivo incluye el audio importado. Empieza en el tiempo de la lección y usa la velocidad de exportación."
+              : "The file includes the imported audio. It starts at this lesson time and plays at the export speed."
+          : aligned && !aligned.ok
+            ? aligned.reason
+            : es
+              ? "El archivo no tiene pista de audio. Importe un archivo o use la narración en vivo."
+              : "The file has no audio track. Import a file, or use live narration.",
       );
     } catch {
       setError(
@@ -194,6 +251,7 @@ export function RecordClip({
       );
     } finally {
       if (recorder && recorder.state !== "inactive") recorder.stop();
+      stream?.getTracks().forEach((track) => track.stop());
       void audioCtx?.close();
       setBusy(false);
     }
@@ -219,11 +277,21 @@ export function RecordClip({
   const mp4 = ready.some((item) => item.id === "mp4");
 
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer rounded-md bg-surface px-3 py-2">{es ? "Exportar" : "Export"}</summary>
-      <div className="mt-2 flex max-w-xl flex-col gap-2 rounded-lg border border-line bg-surface p-3">
+    <div className="ps-export">
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="rounded-md bg-bg px-2 py-1 text-xs" onClick={() => downloadText(`${scenario.id}.vtt`, webvtt(scenario, level, es), "text/vtt")}>
+          <button type="button" className="ps-ghost" onClick={() => {
+            const now = clock.getTime();
+            const span = exportWindow(scenario, {
+              scope,
+              stage: activeBeat(scenario.beats, now)?.stage,
+              rangeStart: Math.max(0, now - 2),
+              rangeEnd: Math.min(scenario.duration, now + 8),
+              speed,
+              fps,
+            });
+            const track = webvtt(scenario, level, es, { start: span.start, end: span.end, speed });
+            downloadText(`${scenario.id}.vtt`, track, "text/vtt");
+          }}>
             {es ? "Subtítulos" : "Subtitles"}
           </button>
           <button type="button" className="rounded-md bg-bg px-2 py-1 text-xs" onClick={() => downloadText(`${scenario.id}-narration.txt`, narrationScript(scenario, level, es), "text/plain")}>
@@ -316,7 +384,6 @@ export function RecordClip({
         {audioNote && <p className="text-xs text-muted">{audioNote}</p>}
         {url && <video className="max-h-40 w-full rounded border border-line" src={url} controls playsInline aria-label="Exported lesson" />}
         {!mp4 && <p className="text-xs text-muted">{es ? "Este navegador no codifica MP4. El archivo no se renombra." : "This browser cannot encode MP4. WebM is not renamed."}</p>}
-      </div>
-    </details>
+    </div>
   );
 }

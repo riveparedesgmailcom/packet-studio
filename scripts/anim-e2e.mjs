@@ -1,0 +1,85 @@
+import { cpSync, mkdirSync } from "node:fs";
+import { chromium } from "playwright";
+
+const base = process.env.BASE_URL || "http://127.0.0.1:4173";
+mkdirSync("artifacts", { recursive: true });
+cpSync("dist", "artifacts/dist", {recursive:true});
+await import("./package-private.mjs");
+const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [];
+page.on("pageerror", (error) => errors.push(String(error)));
+try {
+  await page.goto(base, { waitUntil: "networkidle" });
+  for (const [width, height] of [[375, 812], [390, 844], [430, 932], [768, 1024], [1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const play = await page.getByRole("button", { name: "Play", exact: true }).boundingBox();
+    if (!play || play.y + play.height > height) errors.push("Playback below viewport " + width);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    if (overflow) errors.push("Horizontal overflow " + width);
+    await page.screenshot({ path: "artifacts/viewport-" + width + "x" + height + ".png" });
+  }
+  await page.setViewportSize({width:1280,height:800});
+  await page.getByRole("button",{name:/Skip to first event/}).click();
+  await page.locator(".ps-packet").first().waitFor({timeout:5000});
+  await page.locator(".ps-live").click();
+  await page.getByTestId("incident").waitFor({timeout:5000});
+  await page.getByLabel("Search").fill("CVE-2026-155940");
+  await page.getByRole("button", { name: "Show", exact: true }).click();
+  await page.getByRole("heading", { name: /CVE-2026-155940/ }).waitFor({ timeout: 40000 });
+  await page.getByRole("button", { name: "Play" }).click();
+  await page.waitForTimeout(1200);
+
+  await page.getByRole("button", { name: "Pause" }).click();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    const stage = page.locator(".ps-stage");
+    await stage.locator(".ps-node-label").first().waitFor();
+    await stage.screenshot({ path: "artifacts/topology-" + width + ".png" });
+    const clipped = await stage.evaluate((root) => {
+      const bounds = root.getBoundingClientRect();
+      return [...root.querySelectorAll(".ps-node-label, .ps-art svg")].some(node => {
+        const box = node.getBoundingClientRect();
+        return box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom;
+      });
+    });
+    if (clipped) errors.push("Device outside stage at " + width);
+  }
+  await page.screenshot({ path: "artifacts/cve-2026-155940.png", fullPage: true });
+  await page.getByRole("button", { name: "Logs", exact: true }).click();
+  const logs = page.getByTestId("incident");
+  await logs.waitFor();
+  if (await logs.locator("code").count() !== 0) throw new Error("Logs revealed early");
+  await logs.getByRole("button", { name:/Suspicious activity/ }).click();
+  if (await logs.locator("code").count() !== 1) throw new Error("Missing first event");
+  await logs.getByRole("button", { name:/Possible impact/ }).click();
+  await logs.locator("code", { hasText: "route=restricted" }).waitFor({ timeout: 5000 });
+  if (await logs.locator("code").count() !== 2) throw new Error("Missing incident evidence");
+  await logs.screenshot({ path: "artifacts/incident.png" });
+  await page.getByRole("button", { name: "Restart", exact:true }).click();
+  if (await logs.locator("code").count()) throw new Error("Restart leaked future logs");
+  await logs.getByRole("button", { name:"Show all logs" }).click();
+  await logs.locator("code", { hasText: "route=restricted" }).waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await logs.screenshot({ path: "artifacts/incident-mobile.png" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByLabel("Export scope").selectOption("stage");
+  await page.getByLabel("Export speed").selectOption("4");
+  await page.getByLabel("Resolution").selectOption("1280x720");
+  await page.getByLabel("Frame rate").selectOption("24");
+  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByLabel("Exported lesson").waitFor({ timeout: 60000 });
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: /Download/ }).click();
+  await (await download).saveAs("artifacts/cve-2026-155940-stage.webm");
+} catch (error) {
+  await page.screenshot({ path: "artifacts/anim-failure.png" }).catch(() => {});
+  errors.push(String(error));
+}
+await browser.close();
+if (errors.length) {
+  console.error(errors.join("\n"));
+  process.exit(1);
+}
+console.log("animation evidence written to artifacts/");

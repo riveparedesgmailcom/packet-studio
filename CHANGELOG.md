@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.0.0
+
+- The integration branch is the release candidate: design-preview studio, scene cache, synchronized simulated logs, generated CVE animation, responsive controls, and the private lookup bundle.
+- The Logs view adds a SOC training desk. Windows Security, Sysmon, Zeek, Suricata, firewall, DNS, web, authentication, and audit rows are synthetic, filtered, searchable, and exportable as JSON or CSV. Suspicious activity, possible impact, fictional-scenario evidence, and defensive investigation stay labeled apart. No exploit text is included.
+- A 403 or 429 from an advisory source is retried once. A second failure stays “source unavailable,” not “not found.”
+- CISA KEV is checked only when a lookup can reach it: the private Worker route `/kev`, or a server that can download the public catalog. The static page does not call CISA directly. Unknown is still not the same as absent. NVD’s `cisaExploitAdd` field is still honored when that record arrives.
+- Duplicate in-flight lookups for the same CVE share one request.
+
+## 0.9.6
+
+- A CVE outside the reviewed catalog now gets an educational animation when the advisory supports one. Mapped weaknesses reuse the existing class templates. Web, memory, authentication, operating-system, database, and library pictures are separate layouts. Normal TLS, HTTP, DNS, and SSH examples are used only when the advisory is about that protocol.
+- Conceptual events are not drawn as network frames. Information-only, reserved, rejected, and unavailable records still have no invented motion.
+- Optional storyboard assist validates a JSON draft and falls back to the deterministic lesson. No provider is configured, and none is required.
+- `workers/intel.js` can be the browser’s source proxy. `wrangler.toml` is local-only and is not deployed.
+
+## 0.9.5
+
+
+- A dynamic lesson can be built from a CVE id that is not in the reviewed catalog. The pipeline reads public CVE.org, CVE list, NVD, GitHub Advisory, Red Hat, Ubuntu, MSRC, and Cisco records when each one answers.
+- A failed or rate-limited source stays “source unavailable.” It is not treated as “not found,” and it does not wipe facts from a source that did answer.
+- Generated lessons draw named architecture only. They do not invent packets, payloads, or a reviewed-lesson label. Catalog lessons are unchanged.
+- Latest CVEs browses an NVD publication window (today, yesterday, 7 days, 30 days, or a custom range up to 120 days), with filters, pagination, and local bookmarks.
+- Cached lessons expire after six hours. A changed fingerprint keeps the previous score and product in a short history. No model provider is called.
+- `workers/intel.js` is an allowlisted proxy sketch. It is not deployed.
+
+## 0.9.4
+
+- The production studio uses the design-preview system: navy panels, dotted stage, isometric device art, mint / lilac / coral traffic, four views, caption, transport, and a chapter rail.
+- Live playback and the recorder share one scene cache. Routes, curves, and cumulative distances are computed when the lesson changes, not on every frame.
+- The playback clock updates the stage and the transport without re-rendering the rest of the page on each frame.
+- Subtitle cues are media timestamps: a partial range is rebased to the export window, then divided by the export speed (0.5×, 1×, 2×, 4×). Imported audio uses that same speed and starts at the lesson time of the window, so a sample at lesson time T is heard when the picture shows T. A range that is inverted, outside the lesson, or shorter than 0.2s is rejected.
+- Recording still does not synthesize speech into the file. The design prototype is not embedded.
+
 ## 0.9.3
 
 - Links bend, and the same curve is used by the live topology and the video frame.

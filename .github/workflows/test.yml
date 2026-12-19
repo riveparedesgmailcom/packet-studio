@@ -23,6 +23,12 @@ jobs:
             sleep 1
           done
           node scripts/browser-e2e.mjs
+          node scripts/anim-e2e.mjs
         env:
           BASE_URL: http://127.0.0.1:4173
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: animation-evidence
+          path: artifacts/
 

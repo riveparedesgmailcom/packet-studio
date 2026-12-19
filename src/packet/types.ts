@@ -86,6 +86,17 @@ export interface Beat {
   diagram?: Diagram;
 }
 
+export type AnimationMode = "protocol" | "conceptual" | "information";
+
+export interface VisualEvent {
+  id: string;
+  kind: string;
+  network: boolean;
+  t: number;
+  dur: number;
+  label: string;
+}
+
 export interface Citation {
   label: string;
   href: string;
@@ -104,6 +115,10 @@ export interface Scenario {
   links: [string, string][];
   beats: Beat[];
   packets: PacketSpec[];
+  /** How a generated lesson should be read. Reviewed lessons omit this. */
+  animationMode?: AnimationMode;
+  /** Teaching events. Network is true only for a labeled normal protocol example. */
+  visuals?: VisualEvent[];
   templateId?: string;
   limits?: string;
   limitsEs?: string;

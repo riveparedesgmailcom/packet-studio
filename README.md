@@ -2,7 +2,7 @@
 
 Interactive, defensive cybersecurity lessons. Each reviewed scenario is a timed sequence of stages: a topology with device icons, packets that travel real hops and disappear on arrival, a stage list, and a packet inspector. English and Spanish. Beginner, intermediate, and advanced text are not the same.
 
-Version **0.9.3**. `npm run dev` renders `src/components/packet/Studio.tsx`. This is not the short prototype.
+Version **1.0.0**. `npm run dev` renders `src/components/packet/Studio.tsx`.
 
 ## What is in this tree
 
@@ -13,17 +13,25 @@ Version **0.9.3**. `npm run dev` renders `src/components/packet/Studio.tsx`. Thi
 - Playback, loop, stage seek, zoom, pan, fullscreen, follow-camera, a clean canvas, and synthetic defender notes.
 - Export records the full lesson, the current stage, or a nearby range. Default speed is 1×. Resolutions include 720p, 1080p, 1080×1920, and 3840×2160. WebM is the usual file. MP4 is listed only when the browser can encode it. Live narration uses the browser voice. An imported audio file is mixed into the recording.
 
+## Follow a simulated incident
+
+Open Heartbleed and press Play. The Network view counts observations as their lesson times pass. Logs lets you jump to a signal, inspect the possible impact, or reveal both with Show all logs. The SOC training desk filters Windows Security, Sysmon, Zeek, Suricata, firewall, DNS, web, authentication, and audit examples, then copies or downloads the visible rows as JSON or CSV. Restart resets the clock. Select Follow playback to leave preview mode.
+
+Every SOC row is fictional. Suspicious activity, possible impact, evidence that exists only inside the scenario, and the defensive check are different labels. Nothing in those rows is an exploit procedure.
+
+Seven CVEs have dedicated scenarios for simulated logs. Supported vulnerability classes use labeled examples. The additional sensor fields in selected lessons illustrate one fictional environment. No live telemetry is collected.
+
 ## Run
 
 ```bash
 npm install
 npm test
-npm run test:browser
+npm run build
 npm run dev
 ```
 
-## Not in this version
+## Private hosting
 
-A synthesized voice inside the video file, and any Cloudflare deployment. `workers/nvd.js` is source only. See `KNOWN_ISSUES.md`.
+After a production build, run `node scripts/package-private.mjs` to create the private Worker module under `artifacts/worker`. It serves the static files and proxies fixed advisory sources under `/intel`, including the CISA KEV catalog at `/intel/kev`. The regular static build queries public sources directly and does not download KEV by itself. Optional browser AI selects an existing sentence from a source when a local model is already available. Nothing here is deployed. See `DEPLOYMENT.md` and `KNOWN_ISSUES.md`.
 
 Educational visualizations only. Fields marked synthetic are not captures.

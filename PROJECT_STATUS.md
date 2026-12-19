@@ -1,20 +1,18 @@
-# Packet Studio — Project Status
+**Version:** 1.0.0
+**Commit line:** release candidate on `integrate/design-preview`, verified before merge to `main`.
 
-**Version:** 0.9.3
-**Commit line:** explicit environments, curved paths, full-lesson export, and five more reviewed lessons.
+## In this release
 
-## In the repository
-
-- Environment classification uses explicit phrases. A vendor name or the words Windows or Linux are not enough. Conflicting phrases stay generic.
-- Export can cover a full lesson, the current stage, or a nearby range. Default speed is 1×. 1080p was measured at 1920×1080. A stage clip played.
-- Live narration is browser speech. Imported audio can be mixed into the file. Synthesized speech is not inside the file.
-- New reviewed lessons: SMB, IPsec, DNS over HTTPS, WebSocket, Zerologon.
-- `workers/nvd.js` is ready to deploy and is not deployed.
+- Reviewed lessons, source-backed generated lessons, and information-only results stay distinct. Conceptual events are not network captures.
+- A CVE outside the reviewed catalog gets a moving picture when a weakness class or a named environment is supported. The 20 class templates are reused.
+- Simulated SOC rows follow the lesson clock. They are teaching records, not sensors.
+- Latest CVEs, the six-hour cache, bookmarks, and fingerprint history are unchanged. No paid model is configured.
+- The private Worker bundle is prepared by `scripts/package-private.mjs`. It is not deployed. DNS, billing, and repository visibility are unchanged.
 
 ## Tests
 
-`npm test` — 33 passed. `npm run build` succeeded. `npm run test:browser` checks six viewport sizes, SMB, language, playback, and a short WebM.
+100 cached NVD records from 2026-12-18 through 2026-12-19: 76 conceptual, 0 protocol, 24 information-only, 0 retrieval failures, 0 classification failures. 80 synthetic fixtures cover the edge cases. `npm test` and `npm run build` are the checks. Browser checks cover 375, 390, 430, 768, 1366, and 1920 widths.
 
-## Not v1.0
+## Still true after 1.0.0
 
-MP4 depends on the browser. 4K and 60 fps are offered, not separately measured. Spoken audio is not synthesized into the video. Cloudflare is not published. BGP, VPN, WireGuard, DNSSEC, RADIUS, Wi-Fi, SNMP, NTP, PrintNightmare, and Spring4Shell are not reviewed lessons yet.
+Generated pictures are not verified reconstructions. BGP, VPN, WireGuard, DNSSEC, RADIUS, Wi-Fi, SNMP, NTP, PrintNightmare, and Spring4Shell are not reviewed lessons. MP4 depends on the browser. Spoken audio is not synthesized into the video. Cloudflare is not published. The static build does not download the KEV catalog by itself.
