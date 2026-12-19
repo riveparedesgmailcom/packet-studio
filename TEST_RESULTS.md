@@ -2,7 +2,7 @@
 
 **Version:** 0.9.4
 **Command:** `npm test` and `npm run build` in the Vite tree.
-**Result:** 37 passed, 0 failed. Production build succeeded. Main bundle 462.28 kB (gzip 142.92 kB). RecordClip is a separate 13.52 kB chunk.
+**Result:** 38 passed, 0 failed. Production build succeeded. The browser check clicks Exportar by role and passes.
 
 Scene cache, same harness, warmed, one in-flight sample per packet plus every link:
 
@@ -14,6 +14,17 @@ Scene cache, same harness, warmed, one in-flight sample per packet plus every li
 | 100 | 1.593 | 0.037 |
 
 Browser playback frame times are in PERFORMANCE.md. They were measured in this sandbox, not on a phone.
+
+Imported audio, measured from real WebM files. A tone at 4.0s of a 1× narration, export window starting at lesson time 1.0s:
+
+| Export speed | Expected tone | Measured |
+| --- | ---: | ---: |
+| 0.5× | 6.00s | 6.20s |
+| 1× | 3.00s | 3.06s |
+| 2× | 1.50s | 1.52s |
+| 4× | 0.75s | 0.77s |
+
+A full Heartbleed lesson at 1×, 1280×720, 24 fps, exported as a 4.7 MB WebM. Frames at 12s and 45s use the isometric scene.
 
 Also checked earlier and still covered by tests:
 
