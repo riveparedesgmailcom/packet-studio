@@ -1,3 +1,4 @@
+import { incidentExample } from "./telemetry.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { alignImportedAudio, invalidExportRange } from "./export-plan.ts";
@@ -100,4 +101,19 @@ it("clips short cues at both the next stage and the export boundary", () => {
     "00:00:00.000 --> 00:00:00.050",
     "00:00:00.050 --> 00:00:00.100",
   ]);
+});
+
+it("separates lab impact from suspicious activity and avoids unsupported attribution", () => {
+  const base = SCENARIOS.heartbleed!;
+  const sample = incidentExample(base)!;
+  assert.equal(sample.lines.length, 2);
+  assert.ok(sample.lines.every(line => line.includes("trace_id=demo-42")));
+  assert.match(sample.lines[1]!, /extra_memory_bytes/);
+  const live = { ...base, id: "intel-CVE-2026-155940" };
+  assert.match(incidentExample(live)!.lines[1]!, /route=restricted/);
+  assert.equal(incidentExample({ ...live, confidence: "insufficient" }), null);
+  const unknown = { ...base, id: "intel-CVE-2026-1559400" };
+  assert.equal(incidentExample(unknown), null);
+  assert.equal(incidentExample({ ...unknown, templateId: "authorization" })!.exact, false);
+  assert.equal(incidentExample(SCENARIOS.http!), null);
 });

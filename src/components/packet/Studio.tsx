@@ -295,7 +295,7 @@ export function Studio() {
                   ["network", es ? "Red" : "Network"],
                   ["sequence", es ? "Secuencia" : "Sequence"],
                   ["inspector", es ? "Inspector" : "Inspector"],
-                  ["analyst", es ? "Analista" : "Analyst"],
+                  ["analyst", es ? "Registros" : "Logs"],
                 ] as const
               ).map(([id, label]) => (
                 <button key={id} type="button" className={view === id ? "on" : ""} onClick={() => setView(id)}>

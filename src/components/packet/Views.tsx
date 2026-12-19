@@ -1,3 +1,4 @@
+import { incidentExample } from "../../packet/telemetry";
 import { flightColor, indexScene } from "../../packet/scene";
 import type { PacketSpec, Scenario } from "../../packet/types";
 import type { SyntheticEvent } from "../../packet/telemetry";
@@ -138,6 +139,37 @@ function Field({ k, v }: { k: string; v: string }) {
   );
 }
 
+function IncidentLogs({ scenario, es }: { scenario: Scenario; es: boolean }) {
+  const example = incidentExample(scenario);
+  if (!example) {
+    if (!/CVE-\d{4}-\d+/i.test(scenario.id + " " + scenario.title)) return null;
+    return (
+      <section className="ps-incident">
+        <strong>{es ? "Sin ejemplo de explotación para este CVE" : "No exploitation example for this CVE yet"}</strong>
+        <p>{es ? "Compara los registros del servicio afectado con la auditoría del sistema. Busca un efecto inesperado en el mismo equipo y periodo."
+          : "Compare affected service logs with system audit events. Look for an unexpected outcome on the same host in the same time window."}</p>
+      </section>
+    );
+  }
+  return (
+    <section className="ps-incident" data-testid="incident">
+      <div className="ps-kicker">{es ? "Simulación" : "Simulated logs"} · {example.id}</div>
+      <strong>{example.exact ? (es ? "Posible explotación" : "Possible exploitation")
+        : (es ? "Ejemplo genérico de esta clase de fallo" : "Generic example for this vulnerability class")}</strong>
+      <p>{es ? "Campos y horas ficticios en UTC. El identificador enlaza los eventos del laboratorio. Estos datos no confirman el CVE."
+        : "Fictional UTC times and normalized fields. The trace ID links both lab events. These examples cannot confirm the CVE."}</p>
+      {example.lines.map((line, i) => (
+        <div key={line}>
+          <b>{i === 0 ? (es ? "1 · Señal sospechosa" : "1 · Suspicious activity")
+            : (es ? "2 · Indicio de impacto" : "2 · Evidence of impact")}</b>
+          <code>{line}</code>
+        </div>
+      ))}
+      <p><strong>{es ? "Qué verificar" : "What to verify"}</strong> · {es ? example.es : example.en}</p>
+    </section>
+  );
+}
+
 export function AnalystView({
   events,
   time,
@@ -155,6 +187,7 @@ export function AnalystView({
   const points = scenario.devices.filter((device) => device.kind === "firewall" || device.kind === "router" || device.kind === "dns");
   return (
     <div className="ps-pad">
+      <IncidentLogs scenario={scenario} es={es} />
       <p className="ps-kicker">{es ? "Telemetría sintética" : "Synthetic telemetry"}</p>
       <p className="ps-muted">
         {es

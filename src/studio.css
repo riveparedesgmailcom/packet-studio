@@ -164,3 +164,9 @@ dialog.ps-dialog::backdrop { background: #030711c9; }
   .ps-meta { top:34px; }
   .ps-map { height:clamp(260px,36vh,380px); }
 }
+
+.ps-incident { border-bottom:1px solid var(--line); margin-bottom:16px; overflow-wrap:anywhere; }
+.ps-incident p { margin:6px 0 14px; color:var(--muted); }
+.ps-incident b { color:#ffcd87; font-size:14px; }
+.ps-incident div + div b { color:var(--risk); }
+.ps-incident code { display:block; margin:5px 0 12px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); font:var(--mono); line-height:1.6; user-select:all; }

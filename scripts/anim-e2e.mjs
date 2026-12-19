@@ -31,6 +31,11 @@ try {
     if (clipped) errors.push("Device outside stage at " + width);
   }
   await page.screenshot({ path: "artifacts/cve-2026-155940.png", fullPage: true });
+  await page.getByRole("button", { name: "Logs", exact: true }).click();
+  const logs = page.getByTestId("incident");
+  await logs.getByText(/route=restricted/).waitFor({ timeout: 5000 });
+  if (await logs.locator("code").count() !== 2) throw new Error("Missing incident evidence");
+  await logs.screenshot({ path: "artifacts/incident.png" });
   await page.getByRole("button", { name: "Export", exact: true }).click();
   await page.getByLabel("Export scope").selectOption("stage");
   await page.getByLabel("Export speed").selectOption("4");
