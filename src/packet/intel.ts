@@ -1,4 +1,4 @@
-import { fetchRecent, gatherIntel, type IntelLookup, type RecentPage, type RecentQuery } from "./intel/retrieve.ts";
+import { fetchRecent, gatherIntel, loadKevIds, type IntelLookup, type RecentPage, type RecentQuery } from "./intel/retrieve.ts";
 
 export type { IntelLookup, RecentPage, RecentQuery };
 
@@ -7,8 +7,10 @@ function endpoint() {
 }
 
 /** Browser entry. Same call shape as the preview server functions. */
-export function lookupIntel(input: { data: { cveId: string; refresh?: boolean } }): Promise<IntelLookup> {
-  return gatherIntel(input.data.cveId, { refresh: Boolean(input.data.refresh), worker: endpoint() });
+export async function lookupIntel(input: { data: { cveId: string; refresh?: boolean } }): Promise<IntelLookup> {
+  const worker = endpoint();
+  const kevIds = worker ? await loadKevIds(worker) : undefined;
+  return gatherIntel(input.data.cveId, { refresh: Boolean(input.data.refresh), worker, kevIds });
 }
 
 export function lookupRecent(input: { data: RecentQuery }): Promise<RecentPage> {

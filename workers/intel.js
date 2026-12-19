@@ -6,11 +6,13 @@
  *   GET /health
  *   GET /cve?cveId=CVE-2026-155940
  *   GET /recent?start=YYYY-MM-DD&end=YYYY-MM-DD&startIndex=0&keyword=
+ *   GET /kev
  *   GET /source/{cveawg|nvd|redhat|ubuntu|ghsa|msrc|cisco|cvelist}?cveId=
  */
 const CVE = /^CVE-\d{4}-\d{4,7}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SOURCES = new Set(["cveawg", "nvd", "redhat", "ubuntu", "ghsa", "msrc", "cisco", "cvelist"]);
+const KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 const WINDOW_MS = 60_000;
 const LIMIT = 30;
 const hits = new Map();
@@ -107,10 +109,31 @@ export default {
     const sourceName = url.pathname.startsWith("/source/") ? url.pathname.slice("/source/".length) : "";
     const wantsRecent = url.pathname === "/recent";
     const wantsCve = url.pathname === "/cve";
-    if (!wantsRecent && !wantsCve && !SOURCES.has(sourceName)) return json({ error: "Not found" }, 404);
+    const wantsKev = url.pathname === "/kev";
+    if (!wantsRecent && !wantsCve && !wantsKev && !SOURCES.has(sourceName)) return json({ error: "Not found" }, 404);
     const headers = { Accept: "application/json" };
     if (sourceName === "ghsa" || wantsCve) headers["User-Agent"] = "PacketStudio-educational";
     if (env.NVD_API_KEY && (sourceName === "nvd" || wantsRecent)) headers.apiKey = env.NVD_API_KEY;
+    if (wantsKev) {
+      const cacheKey = new Request("https://packet-studio.invalid/intel/kev", { method: "GET" });
+      const cache = globalThis.caches?.default;
+      const hit = await cache?.match(cacheKey).catch(() => undefined);
+      if (hit) return cors(hit);
+      const response = await pull(KEV_URL, { Accept: "application/json" });
+      if (!response?.ok) return json({ error: "KEV catalog did not answer. Unknown is not the same as absent." }, 502);
+      let ids = null;
+      try {
+        const body = await response.json();
+        const rows = Array.isArray(body?.vulnerabilities) ? body.vulnerabilities : null;
+        ids = rows && rows.map((row) => String(row.cveID || "").toUpperCase()).filter((id) => CVE.test(id));
+      } catch {
+        ids = null;
+      }
+      if (!ids) return json({ error: "KEV catalog was not a list. Unknown is not the same as absent." }, 502);
+      const stored = json({ ids, count: ids.length }, 200);
+      if (cache) ctx.waitUntil(cache.put(cacheKey, stored.clone()).catch(() => undefined));
+      return stored;
+    }
     let upstream = "";
     if (wantsRecent) {
       const start = url.searchParams.get("start") || "";

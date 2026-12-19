@@ -280,3 +280,22 @@ dialog.ps-dialog[open] { margin:auto; }
   .ps .ps-titlebar select { font-size:14px; }
   .ps .ps-nav button { font-size:clamp(12px,3.5vw,14px); }
 }
+.ps button:focus-visible, .ps input:focus-visible, .ps select:focus-visible, .ps a:focus-visible, .ps summary:focus-visible { outline:2px solid var(--mint); outline-offset:2px; }
+.ps-soc { margin-top:8px; }
+.ps-soc h2 { font-size:16px; margin:8px 0 4px; }
+.ps-soc-tools { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+.ps-soc-tools input, .ps-soc-tools select { flex:1 1 140px; min-width:0; background:#080f1c; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+.ps .ps-soc-tools button { min-height:36px; padding:4px 10px; }
+.ps-soc-line { display:block; margin:4px 0 12px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:#d7eaf8; font:var(--mono); font-size:13px; line-height:1.5; white-space:pre-wrap; user-select:all; }
+.ps-role { font-size:13px; }
+.ps-role[data-role="suspicious"] { color:#ffd291; }
+.ps-role[data-role="impact"] { color:#ffaea9; }
+.ps-role[data-role="scenario-evidence"] { color:#9ad7ff; }
+.ps-role[data-role="investigation"] { color:var(--mint); }
+@media (max-height: 860px) and (min-width: 701px) {
+  .ps-header { padding-block: 8px; }
+  .ps-main { margin-block: 8px; }
+  .ps-map { height: min(220px, 28vh); }
+  .ps-caption { min-height: 0; padding: 8px 14px; }
+  .ps-titlebar h1 { font-size: 24px; }
+}

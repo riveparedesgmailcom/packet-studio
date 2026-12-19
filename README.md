@@ -15,7 +15,9 @@ Version **1.0.0**. `npm run dev` renders `src/components/packet/Studio.tsx`.
 
 ## Follow a simulated incident
 
-Open Heartbleed and press Play. The Network view counts observations as their lesson times pass. Logs lets you jump to a signal, inspect the possible impact, or reveal both with Show all logs. Restart resets the clock. Select Follow playback to leave preview mode.
+Open Heartbleed and press Play. The Network view counts observations as their lesson times pass. Logs lets you jump to a signal, inspect the possible impact, or reveal both with Show all logs. The SOC training desk filters Windows Security, Sysmon, Zeek, Suricata, firewall, DNS, web, authentication, and audit examples, then copies or downloads the visible rows as JSON or CSV. Restart resets the clock. Select Follow playback to leave preview mode.
+
+Every SOC row is fictional. Suspicious activity, possible impact, evidence that exists only inside the scenario, and the defensive check are different labels. Nothing in those rows is an exploit procedure.
 
 Seven CVEs have dedicated scenarios for simulated logs. Supported vulnerability classes use labeled examples. The additional sensor fields in selected lessons illustrate one fictional environment. No live telemetry is collected.
 
@@ -30,6 +32,6 @@ npm run dev
 
 ## Private hosting
 
-After a production build, run `node scripts/package-private.mjs` to create the private Worker module under `artifacts/worker`. It serves the static files and proxies fixed advisory sources under `/intel`. The regular static build queries public sources directly. Optional browser AI selects an existing sentence from a source when a local model is already available. See `KNOWN_ISSUES.md`.
+After a production build, run `node scripts/package-private.mjs` to create the private Worker module under `artifacts/worker`. It serves the static files and proxies fixed advisory sources under `/intel`, including the CISA KEV catalog at `/intel/kev`. The regular static build queries public sources directly and does not download KEV by itself. Optional browser AI selects an existing sentence from a source when a local model is already available. Nothing here is deployed. See `DEPLOYMENT.md` and `KNOWN_ISSUES.md`.
 
 Educational visualizations only. Fields marked synthetic are not captures.

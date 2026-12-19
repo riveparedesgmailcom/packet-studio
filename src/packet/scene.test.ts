@@ -1,4 +1,5 @@
 import { incidentExample } from "./telemetry.ts";
+import { filterSoc, socCsv, socJson, socTimeline } from "./soc.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { alignImportedAudio, invalidExportRange } from "./export-plan.ts";
@@ -125,4 +126,27 @@ it("anchors observations to the Heartbleed check and reply before the patch", ()
   assert.equal(log.times[1], 43);
   assert.ok(log.times[1]! >= h.beats[4]!.t && log.times[1]! < h.beats[5]!.t);
   assert.equal(incidentExample(SCENARIOS.log4shell!)!.supplemental.length, 2);
+});
+
+it("exports timeline-aligned synthetic SOC rows without exploit text", () => {
+  const heart = socTimeline(SCENARIOS.heartbleed!);
+  assert.ok(heart);
+  assert.ok(heart.some((row) => row.sensor === "firewall" && row.role === "suspicious"));
+  assert.ok(heart.some((row) => row.role === "scenario-evidence"));
+  assert.ok(heart.some((row) => row.role === "investigation"));
+  assert.equal(filterSoc(heart, { time: 0 }).length, 0);
+  assert.ok(filterSoc(heart, { time: 36, sensor: "firewall" }).every((row) => row.sensor === "firewall"));
+  const shell = socTimeline(SCENARIOS.log4shell!)!;
+  assert.ok(shell.some((row) => row.sensor === "zeek"));
+  assert.ok(shell.some((row) => row.sensor === "sysmon"));
+  assert.ok(shell.some((row) => row.sensor === "dns"));
+  const blob = socJson(heart) + socCsv(shell) + socJson(shell);
+  assert.equal(blob.includes("%0A"), false);
+  assert.equal(blob.includes("() {"), false);
+  assert.equal(blob.includes("jndi:"), false);
+  assert.equal(socTimeline(SCENARIOS.http!), null);
+  const generated = socTimeline({ ...SCENARIOS.heartbleed!, id: "intel-CVE-2030-1001", templateId: "authorization", confidence: "generated" })!;
+  assert.equal(generated.some((row) => row.role === "scenario-evidence"), false);
+  assert.ok(generated.some((row) => row.sensor === "web"));
+  assert.match(socCsv(generated), /synthetic/);
 });

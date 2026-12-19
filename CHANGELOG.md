@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+- The integration branch is the release candidate: design-preview studio, scene cache, synchronized simulated logs, generated CVE animation, responsive controls, and the private lookup bundle.
+- The Logs view adds a SOC training desk. Windows Security, Sysmon, Zeek, Suricata, firewall, DNS, web, authentication, and audit rows are synthetic, filtered, searchable, and exportable as JSON or CSV. Suspicious activity, possible impact, fictional-scenario evidence, and defensive investigation stay labeled apart. No exploit text is included.
+- A 403 or 429 from an advisory source is retried once. A second failure stays “source unavailable,” not “not found.”
+- CISA KEV is checked only when a lookup can reach it: the private Worker route `/kev`, or a server that can download the public catalog. The static page does not call CISA directly. Unknown is still not the same as absent. NVD’s `cisaExploitAdd` field is still honored when that record arrives.
+- Duplicate in-flight lookups for the same CVE share one request.
+
 ## 0.9.6
 
 - A CVE outside the reviewed catalog now gets an educational animation when the advisory supports one. Mapped weaknesses reuse the existing class templates. Web, memory, authentication, operating-system, database, and library pictures are separate layouts. Normal TLS, HTTP, DNS, and SSH examples are used only when the advisory is about that protocol.

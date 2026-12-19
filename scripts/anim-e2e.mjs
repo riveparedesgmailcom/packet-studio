@@ -11,11 +11,13 @@ const errors = [];
 page.on("pageerror", (error) => errors.push(String(error)));
 try {
   await page.goto(base, { waitUntil: "networkidle" });
-  for (const width of [390, 1366]) {
-    await page.setViewportSize({width,height:width === 390 ? 844 : 900});
-    const play = await page.getByRole("button", {name:"Play",exact:true}).boundingBox();
-    if (!play || play.y + play.height > (width === 390 ? 844 : 900)) errors.push("Playback below viewport " + width);
-    await page.screenshot({path:"artifacts/home-" + width + ".png",fullPage:true});
+  for (const [width, height] of [[375, 812], [390, 844], [430, 932], [768, 1024], [1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const play = await page.getByRole("button", { name: "Play", exact: true }).boundingBox();
+    if (!play || play.y + play.height > height) errors.push("Playback below viewport " + width);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    if (overflow) errors.push("Horizontal overflow " + width);
+    await page.screenshot({ path: "artifacts/viewport-" + width + "x" + height + ".png" });
   }
   await page.setViewportSize({width:1280,height:800});
   await page.getByRole("button",{name:/Skip to first event/}).click();
@@ -51,13 +53,16 @@ try {
   await logs.getByRole("button", { name:/Suspicious activity/ }).click();
   if (await logs.locator("code").count() !== 1) throw new Error("Missing first event");
   await logs.getByRole("button", { name:/Possible impact/ }).click();
-  await logs.getByText(/route=restricted/).waitFor({ timeout: 5000 });
+  await logs.locator("code", { hasText: "route=restricted" }).waitFor({ timeout: 5000 });
   if (await logs.locator("code").count() !== 2) throw new Error("Missing incident evidence");
   await logs.screenshot({ path: "artifacts/incident.png" });
   await page.getByRole("button", { name: "Restart", exact:true }).click();
   if (await logs.locator("code").count()) throw new Error("Restart leaked future logs");
   await logs.getByRole("button", { name:"Show all logs" }).click();
-  await logs.getByText(/route=restricted/).waitFor();
+  await logs.locator("code", { hasText: "route=restricted" }).waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await logs.screenshot({ path: "artifacts/incident-mobile.png" });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: "Export", exact: true }).click();
   await page.getByLabel("Export scope").selectOption("stage");
   await page.getByLabel("Export speed").selectOption("4");

@@ -57,6 +57,30 @@ export interface RecentQuery {
 
 const memory = new Map<string, { at: number; lookup: IntelLookup }>();
 const inflight = new Map<string, Promise<IntelLookup>>();
+const KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
+let kevMemory: { at: number; ids: Set<string> } | null = null;
+
+/** CISA KEV ids. Undefined means the catalog was not checked, which is not the same as absent. */
+export async function loadKevIds(worker?: string, doFetch: typeof fetch = fetch, now = Date.now()): Promise<Set<string> | undefined> {
+  if (!worker && kevMemory && now - kevMemory.at < INTEL_TTL_MS) return kevMemory.ids;
+  const url = worker ? `${worker.replace(/\/$/, "")}/kev` : KEV_URL;
+  try {
+    const response = await doFetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(2500) });
+    if (!response.ok) return undefined;
+    const body = (await response.json()) as { ids?: unknown; vulnerabilities?: { cveID?: string }[] };
+    const raw = Array.isArray(body.ids)
+      ? body.ids
+      : Array.isArray(body.vulnerabilities)
+        ? body.vulnerabilities.map((row) => row.cveID)
+        : null;
+    if (!raw) return undefined;
+    const ids = new Set(raw.map((id) => String(id ?? "").toUpperCase()).filter((id) => CVE_RE.test(id)));
+    if (!worker) kevMemory = { at: now, ids };
+    return ids;
+  } catch {
+    return undefined;
+  }
+}
 
 export function cveListPath(id: string): string | null {
   const match = id.match(/^CVE-(\d{4})-(\d{4,7})$/);
@@ -93,22 +117,35 @@ async function readOne(source: SourceId, cveId: string, doFetch: typeof fetch, s
   const direct = sourceUrl(source, cveId);
   const url = worker ? `${worker.replace(/\/$/, "")}/source/${source}?cveId=${encodeURIComponent(cveId)}` : direct;
   if (!url) return { id: source, status: "skipped", reason: "no-url" };
-  try {
-    const headers: Record<string, string> = { Accept: "application/json" };
-    if (source === "ghsa") headers["User-Agent"] = "PacketStudio-educational";
-    const response = await doFetch(url, { headers, signal });
-    const text = await response.text();
-    let body: unknown = null;
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (source === "ghsa") headers["User-Agent"] = "PacketStudio-educational";
+  let last: SourceHit = { id: source, status: "unavailable", reason: "network" };
+  for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      body = text ? JSON.parse(text) : null;
-    } catch {
-      return { id: source, status: response.status === 404 ? "not-found" : "unavailable", http: response.status, reason: "not-json" };
+      const response = await doFetch(url, { headers, signal });
+      if (response.status === 403 || response.status === 429) {
+        last = { id: source, status: "unavailable", http: response.status, reason: "rate-limit" };
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          continue;
+        }
+        return last;
+      }
+      const text = await response.text();
+      let body: unknown = null;
+      try {
+        body = text ? JSON.parse(text) : null;
+      } catch {
+        return { id: source, status: response.status === 404 ? "not-found" : "unavailable", http: response.status, reason: "not-json" };
+      }
+      return hitFromBody(source, response.status, body);
+    } catch (error) {
+      const aborted = signal.aborted || (error instanceof Error && error.name === "AbortError");
+      last = { id: source, status: "unavailable", reason: aborted ? "timeout" : "network" };
+      if (aborted) return last;
     }
-    return hitFromBody(source, response.status, body);
-  } catch (error) {
-    const aborted = signal.aborted || (error instanceof Error && error.name === "AbortError");
-    return { id: source, status: "unavailable", reason: aborted ? "timeout" : "network" };
   }
+  return last;
 }
 
 export async function gatherIntel(

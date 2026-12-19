@@ -10,6 +10,7 @@ import {
   fetchRecent,
   gatherIntel,
   INTEL_TTL_MS,
+  loadKevIds,
   nextExpiredBookmark,
   nvdStamp,
   readCachedLesson,
@@ -353,6 +354,53 @@ test("the worker stays on the allowlist and the client can target it", async () 
   assert.equal(looked.lesson.evidence.state === "not-found" || looked.lesson.evidence.state === "source-unavailable", true);
   assert.ok(calls.every((url) => url.startsWith("https://intel.local/source/")));
   assert.equal(calls.some((url) => url.includes("nist.gov")), false);
+  const missed = await loadKevIds("https://intel.local", async () => new Response("no", { status: 502 }));
+  assert.equal(missed, undefined);
+  const ids = await loadKevIds("https://intel.local", async () => new Response(JSON.stringify({ ids: ["CVE-2014-0160", "nope"] }), { status: 200 }));
+  assert.equal(ids?.has("CVE-2014-0160"), true);
+  assert.equal(ids?.has("NOPE"), false);
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    if (String(input).includes("known_exploited_vulnerabilities")) {
+      return new Response(JSON.stringify({ vulnerabilities: [{ cveID: "CVE-2017-0144" }, { cveID: "bad" }] }), { status: 200 });
+    }
+    return new Response("no", { status: 404 });
+  };
+  try {
+    const kev = await worker.default.fetch(new Request("https://intel.local/kev"), {}, { waitUntil(job: Promise<unknown>) { return job; } });
+    assert.equal(kev.status, 200);
+    const body = (await kev.json()) as { ids: string[] };
+    assert.deepEqual(body.ids, ["CVE-2017-0144"]);
+  } finally {
+    globalThis.fetch = previous;
+  }
+});
+
+test("one in-flight lookup is shared and a rate limit is retried once", async () => {
+  let calls = 0;
+  const pending = gatherIntel("CVE-2030-7771", {
+    fetch: async () => {
+      calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return new Response("{}", { status: 404 });
+    },
+  });
+  const again = gatherIntel("CVE-2030-7771");
+  const [first, second] = await Promise.all([pending, again]);
+  assert.equal(first.lesson.evidence.id, second.lesson.evidence.id);
+  assert.equal(calls, 8);
+  let limited = 0;
+  const retried = await gatherIntel("CVE-2030-7772", {
+    cache: new Map(),
+    fetch: async (input) => {
+      const url = String(input);
+      if (!url.includes("services.nvd.nist.gov")) return new Response("{}", { status: 404 });
+      limited += 1;
+      return new Response("busy", { status: 429 });
+    },
+  });
+  assert.equal(limited, 2);
+  assert.equal(retried.lesson.evidence.sources.find((item) => item.id === "nvd")?.reason, "rate-limit");
 });
 
 test("class lessons reflect the current advisory without sharing the previous risk", () => {

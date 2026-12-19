@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { incidentExample } from "../../packet/telemetry";
+import { filterSoc, SOC_SENSORS, socCsv, socJson, socTimeline, type SocSensor } from "../../packet/soc";
 import { flightColor, indexScene } from "../../packet/scene";
 import type { PacketSpec, Scenario } from "../../packet/types";
 import type { SyntheticEvent } from "../../packet/telemetry";
@@ -140,6 +141,80 @@ function Field({ k, v }: { k: string; v: string }) {
   );
 }
 
+function roleLabel(role: string, es: boolean): string {
+  if (role === "suspicious") return es ? "Actividad sospechosa" : "Suspicious activity";
+  if (role === "impact") return es ? "Posible impacto" : "Possible impact";
+  if (role === "scenario-evidence") return es ? "Confirmado en el escenario ficticio" : "Confirmed in this fictional scenario";
+  return es ? "Investigación defensiva" : "Defensive investigation";
+}
+
+function downloadText(name: string, body: string, type: string) {
+  const url = URL.createObjectURL(new Blob([body], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function SocBoard({ scenario, es, time, revealAll }: { scenario: Scenario; es: boolean; time: number; revealAll: boolean }) {
+  const [sensor, setSensor] = useState<SocSensor | "all">("all");
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
+  const records = useMemo(() => socTimeline(scenario) ?? [], [scenario]);
+  const visible = filterSoc(records, { sensor, query, time, revealAll });
+  if (records.length === 0) return null;
+  return (
+    <div className="ps-soc">
+      <h2>{es ? "Mesa SOC de entrenamiento" : "SOC training desk"}</h2>
+      <p>
+        {es
+          ? "Ejemplos sintéticos alineados con la línea de tiempo. No son capturas ni una determinación real."
+          : "Synthetic examples aligned to the timeline. Not captures and not a real determination."}
+      </p>
+      <div className="ps-soc-tools">
+        <select aria-label={es ? "Filtrar sensor" : "Filter sensor"} value={sensor} onChange={(event) => setSensor(event.target.value as SocSensor | "all")}>
+          <option value="all">{es ? "Todos los sensores" : "All sensors"}</option>
+          {SOC_SENSORS.map((id) => (
+            <option key={id} value={id}>{id}</option>
+          ))}
+        </select>
+        <input
+          aria-label={es ? "Filtrar registros simulados" : "Filter simulated logs"}
+          value={query}
+          placeholder={es ? "Filtrar" : "Filter"}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            const text = visible.map((row) => `${row.t.toFixed(1)} ${row.sensor} ${row.fields}`).join("\n");
+            void navigator.clipboard?.writeText(text).then(() => setCopied(true)).catch(() => setCopied(false));
+          }}
+        >
+          {copied ? (es ? "Copiado" : "Copied") : (es ? "Copiar visibles" : "Copy visible")}
+        </button>
+        <button type="button" onClick={() => downloadText("packet-studio-simulated-logs.json", socJson(visible), "application/json")}>JSON</button>
+        <button type="button" onClick={() => downloadText("packet-studio-simulated-logs.csv", socCsv(visible), "text/csv")}>CSV</button>
+      </div>
+      {visible.length === 0 && (
+        <p className="ps-muted">
+          {es ? "Ningún registro simulado coincide. Prueba otro sensor o muestra todos." : "No simulated records match. Try another sensor, or show all logs."}
+        </p>
+      )}
+      {visible.map((row) => (
+        <div key={row.id} className="ps-soc-row">
+          <div className="ps-role" data-role={row.role}>
+            <span className="ps-mono">{row.t.toFixed(1)}s</span> · {row.sensor} · {roleLabel(row.role, es)}
+          </div>
+          <p>{es ? row.summaryEs : row.summary}</p>
+          <pre className="ps-soc-line">{row.fields}</pre>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function IncidentLogs({ scenario, es, time, onSeek }: { scenario: Scenario; es: boolean; time: number; onSeek: (t: number) => void }) {
   const [all, setAll] = useState(false);
   const example = incidentExample(scenario);
@@ -188,6 +263,7 @@ function IncidentLogs({ scenario, es, time, onSeek }: { scenario: Scenario; es: 
           <strong>{row.name} · {row.t.toFixed(1)}s</strong><code>{row.fields}</code>
         </div>)}
       </div>}
+      <SocBoard scenario={scenario} es={es} time={time} revealAll={all} />
     </section>
   );
 }

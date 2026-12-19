@@ -1,10 +1,12 @@
 # Test results
 
-**Version:** 0.9.6
+**Version:** 1.0.0
 **Command:** `npm test` and `npm run build` in the Vite tree.
-**Result:** Previous tests still pass. Added checks for generated animation, 100 cached NVD records, optional assist, and the worker allowlist. No live API calls inside `npm test`.
+**Result:** Previous checks still pass. Added SOC export checks, one rate-limit retry, shared in-flight lookup, and the Worker `/kev` parser. No live API calls inside `npm test`.
 
 Of those 100 published records (2026-12-18 through 2026-12-19): 76 conceptual animations, 0 protocol examples, 24 information-only, 0 retrieval failures, 0 classification failures. Eighty synthetic fixtures cover reserved, rejected, empty, conflicting, and rate-limited records.
+
+Browser widths checked by `scripts/anim-e2e.mjs`: 375, 390, 430, 768, 1366, and 1920. Playback must sit inside the viewport and the page must not scroll sideways.
 
 Live `node --experimental-strip-types scripts/intel-live.mjs CVE-2026-155940` on 2026-12-19: CVE.org, the CVE list, and NVD returned the Starlette record. Ubuntu timed out. GitHub Advisory, Red Hat, MSRC, and Cisco had no record for it. The lesson animates a conceptual web path (checked path versus dispatched path) and names the 1.11.1 fix. It does not draw a payload. A browser search for CVE-2030-4242 stayed “source unavailable,” not “not found.”
 
