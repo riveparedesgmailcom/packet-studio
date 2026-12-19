@@ -13,18 +13,34 @@ export function visiblePackets(packets: PacketSpec[], time: number): PacketSpec[
 }
 
 export function activeBeat(beats: Beat[], time: number): Beat | undefined {
-  let current: Beat | undefined;
-  for (const beat of beats) {
-    if (beat.t <= time) current = beat;
+  if (beats.length === 0) return undefined;
+  let lo = 0;
+  let hi = beats.length - 1;
+  let found: Beat | undefined;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const beat = beats[mid]!;
+    if (beat.t <= time) {
+      found = beat;
+      lo = mid + 1;
+    } else hi = mid - 1;
   }
-  return current;
+  return found;
 }
 
 export function beatIndex(scenario: Scenario, time: number): number {
+  const beats = scenario.beats;
+  if (beats.length === 0) return 0;
+  let lo = 0;
+  let hi = beats.length - 1;
   let index = 0;
-  scenario.beats.forEach((beat, i) => {
-    if (beat.t <= time) index = i;
-  });
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (beats[mid]!.t <= time) {
+      index = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
   return index;
 }
 

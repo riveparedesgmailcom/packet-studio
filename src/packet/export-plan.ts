@@ -34,6 +34,15 @@ export function frameCount(span: { start: number; end: number }, fps: number, sp
   return Math.max(1, Math.ceil(seconds * fps));
 }
 
+/** Reject a caller-supplied range that cannot be a real export window. */
+export function invalidExportRange(duration: number, start: number, end: number): string | null {
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return "Range must be finite numbers.";
+  if (start < -0.001 || end > duration + 0.001) return "Range is outside the lesson.";
+  if (!(end > start)) return "Range end must be after the start.";
+  if (end - start < 0.2) return "Range is too short to export.";
+  return null;
+}
+
 export function narrationScript(scenario: Scenario, level: Level, es: boolean): string {
   const lines = [
     "Packet Studio narration script",

@@ -1,18 +1,23 @@
 # Test results
 
-**Version:** 0.9.3
-**Command:** `npm test` and `npm run build` in the Vite tree. A Playwright script against the running studio.
-**Result:** 33 passed, 0 failed. Production build succeeded.
+**Version:** 0.9.4
+**Command:** `npm test` and `npm run build` in the Vite tree.
+**Result:** 37 passed, 0 failed. Production build succeeded. Main bundle 462.28 kB (gzip 142.92 kB). RecordClip is a separate 13.52 kB chunk.
 
-Also checked:
+Scene cache, same harness, warmed, one in-flight sample per packet plus every link:
 
-- `settingOf("Apache Log4j library")` is `library`, not a web server
-- `settingOf("Windows kernel driver")` is `driver`
-- `settingOf("Linux kernel")` is `kernel`
-- `settingOf("Apache desktop application")` is `desktop`
-- A stage WebM was 1280×720, duration about 2.1s, and playback advanced
-- A full ICMP lesson exported at 2× was 1920×1080
-- That full file reported no audio track, which is correct when no file is imported
-- Live NVD for CVE-2014-0160 still returns that record (checked earlier this session)
+| Devices | Uncached ms/frame | Cached ms/frame |
+| --- | ---: | ---: |
+| 5 | 0.144 | 0.014 |
+| 20 | 0.751 | 0.035 |
+| 50 | 1.320 | 0.061 |
+| 100 | 1.593 | 0.037 |
 
-Browser script covers 1920×1080, 1366×768, 1024×768, 768×1024, 390×844, and 375×812.
+Browser playback frame times are in PERFORMANCE.md. They were measured in this sandbox, not on a phone.
+
+Also checked earlier and still covered by tests:
+
+- Exact CVE matching, including the printnightmare unsupported case
+- Environment classification regressions
+- A stage WebM was 1280×720 and playback advanced
+- Full ICMP at 2× was 1920×1080 with no audio track when none was imported

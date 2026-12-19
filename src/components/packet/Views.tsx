@@ -1,0 +1,184 @@
+import { flightColor, indexScene } from "../../packet/scene";
+import type { PacketSpec, Scenario } from "../../packet/types";
+import type { SyntheticEvent } from "../../packet/telemetry";
+
+export function SequenceView({
+  scenario,
+  time,
+  es,
+  selectedId,
+  onSelect,
+  onSeek,
+}: {
+  scenario: Scenario;
+  time: number;
+  es: boolean;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onSeek: (time: number) => void;
+}) {
+  const index = indexScene(scenario);
+  return (
+    <div className="ps-seq" role="list">
+      {scenario.beats.map((beat, beatAt) => {
+        const end = scenario.beats[beatAt + 1]?.t ?? scenario.duration;
+        const packets = scenario.packets.filter((packet) => packet.start >= beat.t && packet.start < end);
+        const local = packets.length === 0 || beat.overlay === "patched" || beat.overlay === "memory-leak" || beat.overlay === "memory-ok";
+        const active = time >= beat.t && time < end;
+        return (
+          <div key={`${beat.stage}-${beat.t}`} className={"ps-seq-row" + (active ? " on" : "")} role="listitem">
+            <button type="button" className="ps-seq-time" onClick={() => onSeek(beat.t)}>
+              {beat.t.toFixed(1)}s
+            </button>
+            <div className="ps-seq-body">
+              <strong>{es ? beat.titleEs : beat.title}</strong>
+              {local && (
+                <span className="ps-local">
+                  {es ? "Evento local" : "Local event"}
+                  {beat.overlay === "patched" ? (es ? " · descarte en el proceso" : " · discarded in-process") : ""}
+                </span>
+              )}
+              {packets.map((packet) => {
+                const dest = index.byId.get(packet.to);
+                const color = flightColor(packet, dest?.kind);
+                const back = dest?.kind === "client" || dest?.kind === "browser";
+                return (
+                  <button
+                    key={packet.id}
+                    type="button"
+                    className={"ps-seq-packet" + (selectedId === packet.id ? " on" : "")}
+                    onClick={() => {
+                      onSelect(packet.id);
+                      onSeek(packet.start);
+                    }}
+                  >
+                    <span>{packet.from}</span>
+                    <span style={{ color }}>{back ? "←" : "→"}</span>
+                    <span>{packet.to}</span>
+                    <span style={{ color }}>{packet.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function InspectorView({
+  scenario,
+  packet,
+  es,
+  advanced,
+}: {
+  scenario: Scenario;
+  packet: PacketSpec | null;
+  es: boolean;
+  advanced: boolean;
+}) {
+  if (!packet) {
+    return <p className="ps-pad ps-muted">{es ? "Elige un paquete en movimiento para inspeccionarlo." : "Select a moving packet to inspect it."}</p>;
+  }
+  const index = indexScene(scenario);
+  const from = index.byId.get(packet.from);
+  const to = index.byId.get(packet.to);
+  return (
+    <div className="ps-pad">
+      <div className="ps-ends">
+        <Endpoint label={es ? "Emisor" : "Sender"} name={from?.label ?? packet.from} kind={from?.kind ?? "client"} />
+        <Endpoint label={es ? "Receptor" : "Receiver"} name={to?.label ?? packet.to} kind={to?.kind ?? "server"} />
+      </div>
+      <h2>{packet.label}</h2>
+      <Field k="Protocol" v={packet.protocol} />
+      <Field k={es ? "Puertos" : "Ports"} v={`${packet.srcPort} → ${packet.dstPort}`} />
+      <Field k={es ? "Longitud" : "Length"} v={packet.length} />
+      {packet.flags && <Field k="Flags" v={packet.flags} />}
+      <Field k={es ? "Ruta" : "Path"} v={`${packet.from} → ${packet.to}`} />
+      <p>{es ? packet.purposeEs : packet.purpose}</p>
+      <p className="ps-muted">{es ? "Observación pasiva, sintética. No es una captura." : "Passive observation, synthetic. Not a capture."}</p>
+      <p className="ps-muted">{packet.defender}</p>
+      {advanced && (
+        <div>
+          {packet.layers.map((layer) => (
+            <div key={layer.name}>
+              <p className="ps-mint">{layer.name}</p>
+              {layer.rows.map(([key, value]) => (
+                <Field key={key} k={key} v={value} />
+              ))}
+            </div>
+          ))}
+          <p className="ps-mono">{packet.hex}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Endpoint({ label, name, kind }: { label: string; name: string; kind: string }) {
+  return (
+    <div>
+      <span className="ps-kicker">{label}</span>
+      <strong>{name}</strong>
+      <span className="ps-muted">{kind}</span>
+    </div>
+  );
+}
+
+function Field({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="ps-field">
+      <span>{k}</span>
+      <b>{v}</b>
+    </div>
+  );
+}
+
+export function AnalystView({
+  events,
+  time,
+  es,
+  scenario,
+  onSeek,
+}: {
+  events: SyntheticEvent[];
+  time: number;
+  es: boolean;
+  scenario: Scenario;
+  onSeek: (time: number) => void;
+}) {
+  const active = [...events].reverse().find((event) => event.t <= time) ?? null;
+  const points = scenario.devices.filter((device) => device.kind === "firewall" || device.kind === "router" || device.kind === "dns");
+  return (
+    <div className="ps-pad">
+      <p className="ps-kicker">{es ? "Telemetría sintética" : "Synthetic telemetry"}</p>
+      <p className="ps-muted">
+        {es
+          ? "Estas líneas se generan de la lección. No son registros de un sensor ni indicadores reales."
+          : "These lines are generated from the lesson. They are not sensor logs and not real-world indicators."}
+      </p>
+      {points.length > 0 && (
+        <p className="ps-muted">
+          {es ? "Puntos de observación: " : "Observation points: "}
+          {points.map((device) => device.label).join(", ")}
+        </p>
+      )}
+      <div className="ps-log" role="list">
+        {events.map((event) => (
+          <button
+            key={event.id}
+            type="button"
+            role="listitem"
+            className={"ps-log-row" + (active?.id === event.id ? " on" : "")}
+            onClick={() => onSeek(event.t)}
+          >
+            <span className="ps-mono">{event.t.toFixed(1)}s</span>
+            <span>{es ? event.titleEs : event.title}</span>
+            <span className="ps-muted">{es ? event.detailEs : event.detail}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

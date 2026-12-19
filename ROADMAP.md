@@ -1,6 +1,10 @@
 # Roadmap
 
-## 0.9.3 — in this tree
+## 0.9.4 — integration branch
+
+Design-preview visuals in the React studio, a shared scene cache for live view and export, and partial-export subtitle rebasing. Not merged to main in this change.
+
+## 0.9.3
 
 Explicit environments, curved paths, full-lesson export, live narration, an imported audio track, SMB, IPsec, DNS over HTTPS, WebSocket, Zerologon, and an undeployed Worker.
 

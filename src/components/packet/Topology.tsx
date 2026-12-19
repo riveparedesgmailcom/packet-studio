@@ -1,66 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  AppWindow,
-  Box,
-  Cloud,
-  Cpu,
-  Database,
-  FolderTree,
-  Globe,
-  KeyRound,
-  Maximize2,
-  Minimize2,
-  Minus,
-  Monitor,
-  Package,
-  Plus,
-  RotateCcw,
-  Router,
-  Server,
-  Shield,
-  Waypoints,
-} from "lucide-react";
-import type { Device, DeviceKind, Diagram, Overlay, PacketSpec, Scenario } from "../../packet/types";
-import { curveBetween, heading, pathPoints, pointAlong, segmentIndex, shortestPath, type Point } from "../../packet/routing";
-import { progressOf } from "../../packet/timeline";
-import { stepScale } from "../../packet/viewport";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { focusShift, frameOffset, resetCamera, takeManualControl } from "../../packet/camera";
-
-const ICONS: Record<DeviceKind, typeof Monitor> = {
-  client: Monitor,
-  server: Server,
-  router: Router,
-  firewall: Shield,
-  dns: Globe,
-  directory: KeyRound,
-  database: Database,
-  browser: AppWindow,
-  process: Cpu,
-  cloud: Cloud,
-  container: Box,
-  file: FolderTree,
-  api: Waypoints,
-  dependency: Package,
-};
-
-const TONE = {
-  info: "bg-info text-bg",
-  ok: "bg-primary text-primary-fg",
-  warn: "bg-warning text-bg",
-  danger: "bg-danger text-bg",
-} as const;
-
-function anchorsFor(scenario: Scenario, from: string, to: string): Point[] {
-  const path = shortestPath(scenario.links, from, to) ?? [from, to];
-  return path.map((id) => {
-    const device = scenario.devices.find((item) => item.id === id);
-    return { x: device?.x ?? 50, y: device?.y ?? 50 };
-  });
-}
-
-function pointsFor(scenario: Scenario, from: string, to: string): Point[] {
-  return pathPoints(anchorsFor(scenario, from, to));
-}
+import { COLORS, frameScene, indexScene } from "../../packet/scene";
+import type { Device, Diagram, Overlay, Scenario } from "../../packet/types";
+import { stepScale } from "../../packet/viewport";
+import { DeviceArt } from "./DeviceArt";
 
 export function Topology({
   scenario,
@@ -71,7 +14,7 @@ export function Topology({
   diagram,
   es = false,
   focus,
-  caption,
+  reduced = false,
 }: {
   scenario: Scenario;
   time: number;
@@ -81,7 +24,7 @@ export function Topology({
   diagram?: Diagram;
   es?: boolean;
   focus?: string;
-  caption?: string;
+  reduced?: boolean;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
@@ -90,7 +33,7 @@ export function Topology({
   const [follow, setFollow] = useState(true);
   const [full, setFull] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(reduced);
   const panRef = useRef(pan);
   const followRef = useRef(follow);
   const focusRef = useRef(focus);
@@ -124,6 +67,7 @@ export function Topology({
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
+      if (document.querySelector("dialog[open]")) return;
       if (event.key === "+" || event.key === "=") {
         const device = scenarioRef.current.devices.find((item) => item.id === focusRef.current);
         const taken = takeManualControl(panRef.current, focusShift(device), followRef.current);
@@ -154,11 +98,11 @@ export function Topology({
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const apply = () => setReduceMotion(media.matches);
+    const apply = () => setReduceMotion(media.matches || reduced);
     apply();
     media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
-  }, []);
+  }, [reduced]);
 
   useEffect(() => {
     const next = resetCamera();
@@ -167,36 +111,13 @@ export function Topology({
     setFollow(next.follow);
   }, [scenario.id]);
 
-  const visible = scenario.packets.filter((packet) => {
-    const u = progressOf(packet, time);
-    return u >= 0 && u < 1;
-  });
-
-  const hot = new Set<string>();
-  for (const packet of visible) {
-    const u = progressOf(packet, time);
-    if (u < 0.18) hot.add(packet.from);
-    if (u > 0.82) hot.add(packet.to);
-  }
-
-  const selected = scenario.packets.find((packet) => packet.id === selectedId) ?? null;
-  const route = selected ? pointsFor(scenario, selected.from, selected.to) : null;
-  const focused = scenario.devices.find((device) => device.id === focus);
+  const indexed = useMemo(() => indexScene(scenario), [scenario]);
+  const drawn = frameScene(scenario, time, reduceMotion);
+  const focused = indexed.byId.get(focus ?? "");
   const shift = focusShift(focused);
   const offset = frameOffset(pan, shift, follow);
   const focusScale = follow && focused ? 1.08 : 1;
-  const hotEdges = new Set<string>();
-  for (const packet of visible) {
-    const ids = shortestPath(scenario.links, packet.from, packet.to) ?? [packet.from, packet.to];
-    const hops = ids.map((id) => {
-      const device = scenario.devices.find((item) => item.id === id);
-      return { x: device?.x ?? 50, y: device?.y ?? 50 };
-    });
-    const index = segmentIndex(hops, progressOf(packet, time));
-    const a = ids[index];
-    const b = ids[index + 1];
-    if (a && b) hotEdges.add(a < b ? `${a}|${b}` : `${b}|${a}`);
-  }
+  const hotKey = [...drawn.hot].sort().join("|");
 
   const releaseFollow = () => {
     const taken = takeManualControl(pan, shift, follow);
@@ -205,12 +126,9 @@ export function Topology({
   };
 
   return (
-    <div
-      ref={frame}
-      className="relative h-full min-h-[280px] overflow-hidden bg-bg bg-[radial-gradient(circle_at_1px_1px,rgba(36,52,68,0.55)_1px,transparent_0)] bg-[size:22px_22px] [&:fullscreen]:h-screen [&:fullscreen]:min-h-0"
-    >
+    <div ref={frame} className="ps-stage">
       <div
-        className="absolute inset-0 origin-center touch-none"
+        className="ps-camera"
         style={{
           transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale * focusScale})`,
           transition: dragging || reduceMotion ? "none" : "transform 0.55s ease",
@@ -240,79 +158,44 @@ export function Topology({
           setDragging(false);
         }}
       >
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        {scenario.links.map(([a, b]) => {
-          const da = scenario.devices.find((device) => device.id === a);
-          const db = scenario.devices.find((device) => device.id === b);
-          if (!da || !db) return null;
-          const samples = curveBetween({ x: da.x, y: da.y }, { x: db.x, y: db.y });
-          const hot = hotEdges.has(a < b ? `${a}|${b}` : `${b}|${a}`);
-          return (
-            <polyline
-              key={`${a}-${b}`}
-              points={samples.map((point) => `${point.x},${point.y}`).join(" ")}
-              fill="none"
-              stroke={hot ? "var(--color-primary)" : "var(--color-line)"}
-              strokeWidth={hot ? "1.15" : "0.55"}
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          );
-        })}
-        {route && route.length > 1 && (
-          <polyline
-            points={route.map((point) => `${point.x},${point.y}`).join(" ")}
-            fill="none"
-            stroke="var(--color-primary)"
-            strokeWidth="1.1"
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
+        <svg className="ps-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <StaticLinks links={indexed.links} />
+          {indexed.links
+            .filter((link) => drawn.hotEdges.has(link.key))
+            .map((link) => (
+              <polyline key={`hot-${link.key}`} points={link.points} fill="none" stroke={COLORS.mint} strokeWidth="1.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            ))}
+        </svg>
+        <Devices devices={scenario.devices} hotKey={hotKey} />
+        {drawn.pulses.map((pulse) => (
+          <span key={pulse.id} className="ps-pulse" style={{ left: `${pulse.x}%`, top: `${pulse.y}%`, borderColor: pulse.color }} />
+        ))}
+        {drawn.flights.map((flight) => (
+          <button
+            key={flight.id}
+            type="button"
+            className={"ps-packet" + (selectedId === flight.id ? " on" : "")}
+            style={{ left: `${flight.x}%`, top: `${flight.y}%` }}
+            onClick={() => onSelect(flight.id)}
+          >
+            <span className="ps-packet-label" style={{ color: flight.color, borderColor: flight.color }}>
+              {flight.u < 0.5 ? "→ " : "← "}
+              {flight.label}
+            </span>
+            <span className="ps-arrow" style={{ background: flight.color, transform: `rotate(${flight.angle}deg)` }} />
+          </button>
+        ))}
+        {diagram ? (
+          <DiagramCard diagram={diagram} es={es} className={overlayClass(scenario.devices)} />
+        ) : (
+          overlay !== "none" && <OverlayCard overlay={overlay} es={es} className={overlayClass(scenario.devices)} />
         )}
-      </svg>
-
-      {scenario.devices.map((device) => (
-        <DeviceNode key={device.id} device={device} hot={hot.has(device.id)} />
-      ))}
-
-      {visible.map((packet) => (
-        <Flight
-          key={packet.id}
-          scenario={scenario}
-          packet={packet}
-          time={time}
-          selected={selectedId === packet.id}
-          onSelect={onSelect}
-        />
-      ))}
-
-      {diagram ? (
-        <DiagramCard diagram={diagram} es={es} className={overlayClass(scenario.devices)} />
-      ) : (
-        overlay !== "none" && <OverlayCard overlay={overlay} className={overlayClass(scenario.devices)} />
-      )}
       </div>
-      {caption && (
-        <p className="pointer-events-none absolute top-14 left-3 z-10 max-w-[14rem] rounded-md bg-bg/80 px-2 py-1 text-xs text-fg">
-          {caption}
-        </p>
-      )}
-      <div className="absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-lg bg-bg/80 p-1">
-        <button
-          type="button"
-          aria-label="Zoom out"
-          className="rounded-md border border-line bg-surface p-1.5 text-fg"
-          onClick={() => {
-            releaseFollow();
-            setScale((current) => stepScale(current, -1));
-          }}
-        >
-          <Minus className="size-3.5" aria-hidden="true" />
-        </button>
+      <div className="ps-zoom">
+        <button type="button" aria-label="Zoom out" onClick={() => { releaseFollow(); setScale((current) => stepScale(current, -1)); }}>−</button>
         <button
           type="button"
           aria-label="Reset view"
-          className="rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs text-muted"
           onClick={() => {
             const next = resetCamera();
             setScale(next.scale);
@@ -320,17 +203,13 @@ export function Topology({
             setFollow(next.follow);
           }}
         >
-          <RotateCcw className="mr-1 inline size-3" aria-hidden="true" />
           {Math.round(scale * 100)}%
         </button>
         <button
           type="button"
           aria-pressed={follow}
           aria-label={follow ? "Camera follows the stage" : "Camera is manual"}
-          className={
-            "rounded-md border px-2 py-1 text-xs " +
-            (follow ? "border-primary bg-surface text-primary" : "border-line bg-surface text-muted")
-          }
+          className={follow ? "on" : ""}
           onClick={() => {
             if (follow) releaseFollow();
             else setFollow(true);
@@ -338,21 +217,10 @@ export function Topology({
         >
           {follow ? (es ? "Sigue" : "Follow") : es ? "Fijo" : "Hold"}
         </button>
-        <button
-          type="button"
-          aria-label="Zoom in"
-          className="rounded-md border border-line bg-surface p-1.5 text-fg"
-          onClick={() => {
-            releaseFollow();
-            setScale((current) => stepScale(current, 1));
-          }}
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-        </button>
+        <button type="button" aria-label="Zoom in" onClick={() => { releaseFollow(); setScale((current) => stepScale(current, 1)); }}>+</button>
         <button
           type="button"
           aria-label={full ? "Exit fullscreen" : "Fullscreen"}
-          className="rounded-md border border-line bg-surface p-1.5 text-fg"
           onClick={() => {
             const node = frame.current;
             if (!node) return;
@@ -360,145 +228,68 @@ export function Topology({
             else void node.requestFullscreen();
           }}
         >
-          {full ? <Minimize2 className="size-3.5" aria-hidden="true" /> : <Maximize2 className="size-3.5" aria-hidden="true" />}
+          {full ? "⤓" : "⛶"}
         </button>
       </div>
     </div>
   );
 }
 
-function DeviceNode({ device, hot }: { device: Device; hot: boolean }) {
-  const Icon = ICONS[device.kind];
-  return (
-    <div className="absolute flex w-[5.5rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center sm:w-28" style={{ left: `${device.x}%`, top: `${device.y}%` }}>
-      <div
-        className={
-          "flex size-11 items-center justify-center rounded-2xl border " +
-          (hot ? "border-primary bg-surface-2 shadow-[0_0_0_4px_rgba(47,191,155,0.16)]" : "border-line bg-surface")
-        }
-      >
-        <Icon className={hot ? "size-5 text-primary" : "size-5 text-muted"} aria-hidden="true" />
-      </div>
-      <span className="mt-1 max-w-full text-center text-xs leading-tight font-medium text-fg">{device.label}</span>
-      <span className="max-w-full text-center font-mono text-[10px] break-all text-muted">{device.ip}</span>
-    </div>
-  );
-}
+const StaticLinks = memo(function StaticLinks({ links }: { links: { key: string; points: string }[] }) {
+  return links.map((link) => (
+    <polyline key={link.key} points={link.points} fill="none" stroke="#39546d" strokeWidth="0.7" strokeDasharray="1.4 1.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+  ));
+});
 
-function Flight({
-  scenario,
-  packet,
-  time,
-  selected,
-  onSelect,
-}: {
-  scenario: Scenario;
-  packet: PacketSpec;
-  time: number;
-  selected: boolean;
-  onSelect: (id: string) => void;
-}) {
-  const pts = pointsFor(scenario, packet.from, packet.to);
-  const u = progressOf(packet, time);
-  const pos = pointAlong(pts, u);
-  const angle = heading(pts, u);
-  return (
-    <button
-      type="button"
-      className="absolute -translate-x-1/2 -translate-y-1/2"
-      style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-      onClick={() => onSelect(packet.id)}
-    >
-      <span
-        className={
-          "mb-1 block max-w-48 rounded-md px-2 py-1 text-center text-xs leading-snug font-medium shadow-sm " +
-          TONE[packet.tone] +
-          (selected ? " ring-2 ring-fg" : "")
-        }
-      >
-        {packet.label}
-      </span>
-      <span
-        className="mx-auto block h-0 w-0 border-y-[5px] border-l-[9px] border-y-transparent"
-        style={{
-          transform: `rotate(${angle}deg)`,
-          borderLeftColor:
-            packet.tone === "ok"
-              ? "var(--color-primary)"
-              : packet.tone === "warn"
-                ? "var(--color-warning)"
-                : packet.tone === "danger"
-                  ? "var(--color-danger)"
-                  : "var(--color-info)",
-        }}
-        aria-hidden="true"
-      />
-    </button>
-  );
-}
+const Devices = memo(function Devices({ devices, hotKey }: { devices: Device[]; hotKey: string }) {
+  const hot = new Set(hotKey ? hotKey.split("|") : []);
+  return devices.map((device) => (
+    <div key={device.id} className={"ps-node" + (hot.has(device.id) ? " hot" : "")} style={{ left: `${device.x}%`, top: `${device.y}%` }}>
+      <DeviceArt kind={device.kind} accent={hot.has(device.id) ? COLORS.mint : "#8fb0c8"} />
+      <div className="ps-meta">
+        <span className="ps-node-label">{device.label}</span>
+        <span className="ps-node-ip">{device.ip}</span>
+      </div>
+    </div>
+  ));
+});
 
 function overlayClass(devices: Device[]): string {
   const right = devices.filter((device) => device.x >= 68);
   const topBusy = right.some((device) => device.y < 45);
   const bottomBusy = right.some((device) => device.y > 55);
-  const box = "z-10 w-[min(16rem,calc(100%-1.5rem))] rounded-xl border bg-surface/95 p-3 ";
-  if (!bottomBusy) return `absolute right-3 bottom-3 ${box}`;
-  if (!topBusy) return `absolute right-3 top-16 ${box}`;
-  return `absolute right-3 bottom-3 left-3 sm:left-auto ${box}`;
+  if (!bottomBusy) return "ps-card ps-card-br";
+  if (!topBusy) return "ps-card ps-card-tr";
+  return "ps-card ps-card-br";
 }
+
 function DiagramCard({ diagram, es, className }: { diagram: Diagram; es: boolean; className: string }) {
-  const tone = {
-    ok: "border-primary text-primary",
-    bad: "border-danger text-danger",
-    hot: "border-warning text-warning",
-    idle: "border-line text-muted",
-  } as const;
   return (
-    <aside className={`${className} border-line`}>
-      <p className="text-xs font-medium text-fg">{es ? diagram.titleEs : diagram.title}</p>
-      <p className="mt-1 text-xs leading-relaxed text-muted">{es ? diagram.noteEs : diagram.note}</p>
-      <div className="mt-2 grid grid-cols-2 gap-1">
+    <aside className={className}>
+      <p className="ps-card-title">{es ? diagram.titleEs : diagram.title}</p>
+      <p className="ps-muted">{es ? diagram.noteEs : diagram.note}</p>
+      <div className="ps-cells">
         {diagram.cells.map((cell) => (
-          <div key={cell.label} className={`rounded-md border px-2 py-2 text-center text-xs ${tone[cell.state]}`}>
-            {cell.label}
-          </div>
+          <div key={cell.label} className={`ps-cell ${cell.state}`}>{cell.label}</div>
         ))}
       </div>
     </aside>
   );
 }
 
-function OverlayCard({ overlay, className }: { overlay: Overlay; className: string }) {
+function OverlayCard({ overlay, es, className }: { overlay: Overlay; es: boolean; className: string }) {
   if (overlay === "memory-ok" || overlay === "memory-leak") {
     const leak = overlay === "memory-leak";
     const cells = leak
-      ? [
-          ["Payload", false],
-          ["Unread", true],
-          ["Unread", true],
-          ["Unread", true],
-        ]
-      : [
-          ["Payload", false],
-          ["Payload", false],
-          ["Untouched", false],
-          ["Untouched", false],
-        ];
+      ? [["Payload", false], ["Unread", true], ["Unread", true], ["Unread", true]]
+      : [["Payload", false], ["Payload", false], ["Untouched", false], ["Untouched", false]];
     return (
-      <aside className={`${className} border-line`}>
-        <p className="text-xs font-medium text-fg">{leak ? "Process memory — extra copy" : "Process memory — bounded copy"}</p>
-        <p className="mt-1 text-xs text-muted">Abstract blocks. Not recovered data.</p>
-        <div className="mt-2 grid grid-cols-2 gap-1">
+      <aside className={className}>
+        <p className="ps-card-title">{leak ? (es ? "Memoria — copia extra" : "Process memory — extra copy") : es ? "Memoria — copia limitada" : "Process memory — bounded copy"}</p>
+        <p className="ps-muted">{es ? "Bloques abstractos. No son datos recuperados." : "Abstract blocks. Not recovered data."}</p>
+        <div className="ps-cells">
           {cells.map(([label, bad], index) => (
-            <div
-              key={`${label}-${index}`}
-              className={
-                "rounded-md border px-2 py-2 text-center text-xs " +
-                (bad ? "border-danger text-danger" : "border-line text-muted")
-              }
-            >
-              {label}
-            </div>
+            <div key={`${String(label)}-${index}`} className={"ps-cell " + (bad ? "bad" : "idle")}>{String(label)}</div>
           ))}
         </div>
       </aside>
@@ -506,18 +297,24 @@ function OverlayCard({ overlay, className }: { overlay: Overlay; className: stri
   }
   if (overlay === "defender") {
     return (
-      <aside className={`${className} border-line`}>
-        <p className="text-xs font-medium text-fg">Sensor view</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted">
-          Addresses, sizes, and timing are visible. Secret bytes are not a labeled field. This is a teaching note, not a detection rule.
+      <aside className={className}>
+        <p className="ps-card-title">{es ? "Vista del sensor" : "Sensor view"}</p>
+        <p className="ps-muted">
+          {es
+            ? "Direcciones, tamaños y tiempos se ven. Los bytes secretos no son un campo. Es una nota de clase, no una regla de detección."
+            : "Addresses, sizes, and timing are visible. Secret bytes are not a labeled field. This is a teaching note, not a detection rule."}
         </p>
       </aside>
     );
   }
   return (
-    <aside className={`${className} border-primary`}>
-      <p className="text-xs font-medium text-primary">Patched behavior</p>
-      <p className="mt-1 text-xs leading-relaxed text-muted">The check holds. The earlier failure path does not repeat.</p>
+    <aside className={className}>
+      <p className="ps-card-title ps-mint">{es ? "Comportamiento parcheado" : "Patched behavior"}</p>
+      <p className="ps-muted">
+        {es
+          ? "La verificación se queda en el proceso. El descarte no viaja como otro paquete."
+          : "The check stays in the process. The discard does not travel as another packet."}
+      </p>
     </aside>
   );
 }

@@ -1,7 +1,7 @@
 # Packet Studio — Project Status
 
-**Version:** 0.9.3
-**Commit line:** explicit environments, curved paths, full-lesson export, and five more reviewed lessons.
+**Version:** 0.9.4
+**Commit line:** design integration on a branch, shared scene cache, measured routing speedup.
 
 ## In the repository
 
@@ -13,7 +13,7 @@
 
 ## Tests
 
-`npm test` — 33 passed. `npm run build` succeeded. `npm run test:browser` checks six viewport sizes, SMB, language, playback, and a short WebM.
+`npm test` — 37 passed. `npm run build` succeeded. Routing cache measurements are in PERFORMANCE.md. `npm run test:browser` checks six viewport sizes, SMB, language, playback, and a short WebM.
 
 ## Not v1.0
 

@@ -2,7 +2,7 @@
 
 Interactive, defensive cybersecurity lessons. Each reviewed scenario is a timed sequence of stages: a topology with device icons, packets that travel real hops and disappear on arrival, a stage list, and a packet inspector. English and Spanish. Beginner, intermediate, and advanced text are not the same.
 
-Version **0.9.3**. `npm run dev` renders `src/components/packet/Studio.tsx`. This is not the short prototype.
+Version **0.9.4**. `npm run dev` renders `src/components/packet/Studio.tsx`. This is not the short prototype.
 
 ## What is in this tree
 
