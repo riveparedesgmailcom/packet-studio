@@ -117,3 +117,11 @@ it("separates lab impact from suspicious activity and avoids unsupported attribu
   assert.equal(incidentExample({ ...unknown, templateId: "authorization" })!.exact, false);
   assert.equal(incidentExample(SCENARIOS.http!), null);
 });
+
+it("anchors observations to the Heartbleed check and reply before the patch", () => {
+  const h = SCENARIOS.heartbleed!;
+  const log = incidentExample(h)!;
+  assert.equal(log.times[0], h.beats[3]!.t);
+  assert.ok(log.times[1]! >= h.beats[4]!.t && log.times[1]! < h.beats[5]!.t);
+  assert.equal(incidentExample(SCENARIOS.log4shell!)!.supplemental.length, 2);
+});

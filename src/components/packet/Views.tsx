@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { incidentExample } from "../../packet/telemetry";
 import { flightColor, indexScene } from "../../packet/scene";
 import type { PacketSpec, Scenario } from "../../packet/types";
@@ -139,7 +140,8 @@ function Field({ k, v }: { k: string; v: string }) {
   );
 }
 
-function IncidentLogs({ scenario, es }: { scenario: Scenario; es: boolean }) {
+function IncidentLogs({ scenario, es, time, onSeek }: { scenario: Scenario; es: boolean; time: number; onSeek: (t: number) => void }) {
+  const [all, setAll] = useState(false);
   const example = incidentExample(scenario);
   if (!example) {
     if (!/CVE-\d{4}-\d+/i.test(scenario.id + " " + scenario.title)) return null;
@@ -153,19 +155,39 @@ function IncidentLogs({ scenario, es }: { scenario: Scenario; es: boolean }) {
   }
   return (
     <section className="ps-incident" data-testid="incident">
-      <div className="ps-kicker">{es ? "Simulación" : "Simulated logs"} · {example.id}</div>
-      <strong>{example.exact ? (es ? "Posible explotación" : "Possible exploitation")
-        : (es ? "Ejemplo genérico de esta clase de fallo" : "Generic example for this vulnerability class")}</strong>
-      <p>{es ? "Campos y horas ficticios en UTC. El identificador enlaza los eventos del laboratorio. Estos datos no confirman el CVE."
-        : "Fictional UTC times and normalized fields. The trace ID links both lab events. These examples cannot confirm the CVE."}</p>
-      {example.lines.map((line, i) => (
-        <div key={line}>
-          <b>{i === 0 ? (es ? "1 · Señal sospechosa" : "1 · Suspicious activity")
-            : (es ? "2 · Indicio de impacto" : "2 · Evidence of impact")}</b>
-          <code>{line}</code>
+      <div className="ps-log-head">
+        <div>
+          <span className="ps-kicker">{es ? "Simulación" : "Simulated logs"} · {example.id}</span>
+          <h2>{example.exact ? (es ? "Posible explotación" : "Possible exploitation")
+            : (es ? "Ejemplo de esta clase de fallo" : "Vulnerability class example")}</h2>
         </div>
-      ))}
-      <p><strong>{es ? "Qué verificar" : "What to verify"}</strong> · {es ? example.es : example.en}</p>
+        <button type="button" aria-pressed={all} onClick={() => setAll(!all)}>
+          {all ? (es ? "Seguir reproducción" : "Follow playback") : (es ? "Ver todo" : "Show all logs")}
+        </button>
+      </div>
+      <p>{es ? "Datos ficticios en UTC. Elige una hora para avanzar. El identificador conecta los dos eventos del laboratorio."
+        : "Fictional UTC records. Select a time to jump there. The trace ID connects the two lab events."}</p>
+      {example.lines.map((line, i) => {
+        const t = example.times[i];
+        const reached = time >= t;
+        return <div className={"ps-evidence " + (reached ? "reached" : "")} key={line}>
+          <button type="button" onClick={() => onSeek(t)}>
+            <span>{t.toFixed(1)}s</span>
+            {i === 0 ? (es ? "Actividad sospechosa" : "Suspicious activity")
+              : (es ? "Posible impacto" : "Possible impact")}
+            <small>{reached ? "✓" : "↗"}</small>
+          </button>
+          {(all || reached) && <code>{line}</code>}
+        </div>;
+      })}
+      {(all || time >= example.times[1]) && <p><strong>{es ? "Qué verificar" : "What to verify"}</strong> · {es ? example.es : example.en}</p>}
+      {example.supplemental.some(row => all || time >= row.t) && <div>
+        <h2>{es ? "Fuentes relacionadas" : "Related sensor records"}</h2>
+        <p>{es ? "Campos simulados. Un evento aislado no confirma el CVE." : "Selected simulated fields. No single event proves exploitation of this CVE."}</p>
+        {example.supplemental.filter(row => all || time >= row.t).map(row => <div key={row.name}>
+          <strong>{row.name} · {row.t.toFixed(1)}s</strong><code>{row.fields}</code>
+        </div>)}
+      </div>}
     </section>
   );
 }
@@ -187,7 +209,7 @@ export function AnalystView({
   const points = scenario.devices.filter((device) => device.kind === "firewall" || device.kind === "router" || device.kind === "dns");
   return (
     <div className="ps-pad">
-      <IncidentLogs scenario={scenario} es={es} />
+      <IncidentLogs key={scenario.id} scenario={scenario} es={es} time={time} onSeek={onSeek} />
       <p className="ps-kicker">{es ? "Telemetría sintética" : "Synthetic telemetry"}</p>
       <p className="ps-muted">
         {es
@@ -202,7 +224,7 @@ export function AnalystView({
       )}
       <div className="ps-log" role="list">
         {events.length === 0 && (
-          <p className="ps-muted">{es ? "Esta lección no incluye eventos de red. No se inventó telemetría." : "This lesson has no network events. No telemetry was invented."}</p>
+          <p className="ps-muted">{es ? "Esta lección no incluye eventos de red. No hay cronología de paquetes." : "This lesson has no network events. No packet timeline is available."}</p>
         )}
         {events.map((event) => (
           <button

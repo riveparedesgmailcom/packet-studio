@@ -1,14 +1,20 @@
-import { mkdirSync } from "node:fs";
+import { cpSync, mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4173";
 mkdirSync("artifacts", { recursive: true });
+cpSync("dist", "artifacts/dist", {recursive:true});
 const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
 page.on("pageerror", (error) => errors.push(String(error)));
 try {
   await page.goto(base, { waitUntil: "networkidle" });
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({width,height:width === 390 ? 844 : 900});
+    await page.screenshot({path:"artifacts/home-" + width + ".png",fullPage:true});
+  }
+  await page.setViewportSize({width:1280,height:800});
   await page.getByLabel("Search").fill("CVE-2026-155940");
   await page.getByRole("button", { name: "Show" }).click();
   await page.getByRole("heading", { name: /CVE-2026-155940/ }).waitFor({ timeout: 40000 });
@@ -33,9 +39,18 @@ try {
   await page.screenshot({ path: "artifacts/cve-2026-155940.png", fullPage: true });
   await page.getByRole("button", { name: "Logs", exact: true }).click();
   const logs = page.getByTestId("incident");
+  await logs.waitFor();
+  if (await logs.locator("code").count() !== 0) throw new Error("Logs revealed early");
+  await logs.getByRole("button", { name:/Suspicious activity/ }).click();
+  if (await logs.locator("code").count() !== 1) throw new Error("Missing first event");
+  await logs.getByRole("button", { name:/Possible impact/ }).click();
   await logs.getByText(/route=restricted/).waitFor({ timeout: 5000 });
   if (await logs.locator("code").count() !== 2) throw new Error("Missing incident evidence");
   await logs.screenshot({ path: "artifacts/incident.png" });
+  await page.getByRole("button", { name: "Restart", exact:true }).click();
+  if (await logs.locator("code").count()) throw new Error("Restart leaked future logs");
+  await logs.getByRole("button", { name:"Show all logs" }).click();
+  await logs.getByText(/route=restricted/).waitFor();
   await page.getByRole("button", { name: "Export", exact: true }).click();
   await page.getByLabel("Export scope").selectOption("stage");
   await page.getByLabel("Export speed").selectOption("4");

@@ -9,7 +9,7 @@ import { createLookupGate } from "../../packet/lookup-gate";
 import { getScenario, SCENARIOS } from "../../packet/scenarios";
 import { LABELS, resolveQuery, type Resolve } from "../../packet/search";
 import { classFromPhrase, classOverview } from "../../packet/templates";
-import { syntheticEvents } from "../../packet/telemetry";
+import { incidentExample, syntheticEvents } from "../../packet/telemetry";
 import { beatIndex, stageNames } from "../../packet/timeline";
 import type { CveRecord, Scenario } from "../../packet/types";
 import "../../studio.css";
@@ -108,6 +108,7 @@ export function Studio() {
       if (document.querySelector("dialog[open]")) return;
       if (event.code === "Space") {
         event.preventDefault();
+        if (!playingRef.current && clock.getTime() >= durationRef.current) clock.setTime(0);
         setPlaying((value) => !value);
       } else if (event.key === "ArrowRight") {
         clock.setTime(Math.min(durationRef.current, clock.getTime() + 2));
@@ -131,6 +132,7 @@ export function Studio() {
 
   const openScenario = (next: Scenario) => {
     gate.current.start();
+    setLoading(false);
     setScenario(next);
     setNotice(null);
     setRecord(null);
@@ -163,6 +165,8 @@ export function Studio() {
   };
 
   const applyResolve = async (raw: string, refresh = false) => {
+    const token = gate.current.start();
+    setLoading(false);
     const result = resolveQuery(raw);
     if (result.kind === "scenario") {
       const found = getScenario(result.id);
@@ -183,8 +187,8 @@ export function Studio() {
     setHistoryNote(null);
     setLookupError(null);
     if (result.kind !== "cve-library-miss") return;
-    const token = gate.current.start();
-    const store = typeof localStorage === "undefined" ? null : localStorage;
+    let store: Storage | null = null;
+    try { store = window.localStorage; } catch { /* Private mode can block storage. */ }
     if (!refresh && store) {
       const cached = readCachedLesson(store, result.cveId);
       if (cached && !cached.expired) {
@@ -196,7 +200,10 @@ export function Studio() {
     try {
       const looked = await lookupIntel({ data: { cveId: result.cveId, refresh } });
       if (!gate.current.isCurrent(token)) return;
-      const lesson = store ? writeCachedLesson(store, looked.lesson).lesson : looked.lesson;
+      let lesson = looked.lesson;
+      if (store && lesson.evidence.state !== "source-unavailable") {
+        try { lesson = writeCachedLesson(store, lesson).lesson; } catch { /* Quota must not hide a valid result. */ }
+      }
       applyLesson(lesson);
       if (!looked.ok && looked.error) setLookupError(looked.error);
     } catch {
@@ -268,7 +275,7 @@ export function Studio() {
       <main className="ps-main">
         <div className="ps-spread ps-titlebar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
           <div>
-            <p className="ps-kicker">0.9.6 · {es ? "educativo" : "educational"}</p>
+            <p className="ps-kicker">{es ? "Laboratorio de redes" : "Network lab"} · 1.0</p>
             <div className="ps-row" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <h1>{es ? scenario.titleEs : scenario.title}</h1>
               <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
@@ -298,7 +305,7 @@ export function Studio() {
                   ["analyst", es ? "Registros" : "Logs"],
                 ] as const
               ).map(([id, label]) => (
-                <button key={id} type="button" className={view === id ? "on" : ""} onClick={() => setView(id)}>
+                <button key={id} type="button" aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>
                   {label}
                 </button>
               ))}
@@ -321,7 +328,7 @@ export function Studio() {
               playing={playing}
               speed={speed}
               loop={loop}
-              onToggle={() => setPlaying((value) => !value)}
+              onToggle={() => { if (!playing && clock.getTime() >= scenario.duration) clock.setTime(0); setPlaying((value) => !value); }}
               onSeek={seek}
               onSpeed={setSpeed}
               onLoop={() => setLoop((value) => !value)}
@@ -438,6 +445,8 @@ function Stage({
   const time = useSyncExternalStore(clock.subscribe, clock.getTime, clock.getTime);
   const beat = scenario.beats[beatIndex(scenario, time)];
   const selected = scenario.packets.find((packet) => packet.id === selectedId) ?? null;
+  const incident = useMemo(() => incidentExample(scenario), [scenario]);
+  const count = incident?.times.filter(t => t <= time).length ?? 0;
   const body = beat ? explanation(beat, level, es) : "";
   return (
     <>
@@ -460,6 +469,11 @@ function Stage({
       )}
       {view === "inspector" && <InspectorView scenario={scenario} packet={selected} es={es} advanced={level === "advanced"} />}
       {view === "analyst" && <AnalystView events={events} time={time} es={es} scenario={scenario} onSeek={onSeek} />}
+      {view === "network" && incident && <div className="ps-live">
+        <span>{es ? "Registros simulados" : "Simulated logs"} · {count}/2</span>
+        {count ? <span>{count === 1 ? (es ? "Actividad sospechosa" : "Suspicious activity") : (es ? "Posible impacto" : "Possible impact")}</span>
+          : <span>{es ? "Primer evento" : "First event"} · {incident.times[0].toFixed(1)}s</span>}
+      </div>}
       <div className="ps-caption">
         <span className="ps-kicker">{beat ? (es ? beat.titleEs : beat.title) : ""}</span>
         <p>{body}</p>
@@ -489,6 +503,7 @@ function StageList({
         seen.add(beat.stage);
         return (
           <button key={beat.stage} type="button" className={"ps-chap" + (current === beat.stage ? " on" : "")} onClick={() => onSeek(beat.t)}>
+            <span className="ps-num">{String(seen.size).padStart(2,"0")}</span>
             <span>{es ? beat.titleEs : beat.title}</span>
             <span>{beat.t.toFixed(0)}s</span>
           </button>
@@ -542,6 +557,7 @@ function Transport({
       <span className="ps-clock">{time.toFixed(1)}s / {duration}s</span>
       <input
         className="ps-seek"
+        style={{backgroundSize: `${100 * time / Math.max(1,duration)}% 3px`}}
         type="range"
         min={0}
         max={duration}
@@ -627,7 +643,7 @@ function SearchNotice({
           {record.kev ? " · CISA KEV" : es ? " · KEV no comprobado" : " · KEV not checked"}
           {record.products && record.products.length > 0 ? ` · ${record.products.join(", ")}` : ""}
           {record.cwes.length ? ` · ${record.cwes.join(", ")}` : es ? " · sin CWE" : " · no CWE"}
-          {es ? " · sin paquetes inventados" : " · no invented packets"}
+          <button type="button" className="ps-refresh" onClick={onRetry}>{es ? "Actualizar" : "Refresh"}</button>
         </p>
       )}
       {historyNote && <p>{historyNote}</p>}

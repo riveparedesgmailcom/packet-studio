@@ -8,7 +8,7 @@ import {
 } from "./model.ts";
 
 export const INTEL_TTL_MS = 6 * 60 * 60 * 1000;
-export const CACHE_KEY = "ps-intel-v1";
+export const CACHE_KEY = "ps-intel-v2";
 export const BOOKMARK_KEY = "ps-intel-bookmarks";
 const SOURCES: SourceId[] = ["cveawg", "cvelist", "nvd", "ghsa", "redhat", "ubuntu", "msrc", "cisco"];
 

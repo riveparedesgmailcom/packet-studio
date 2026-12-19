@@ -353,3 +353,17 @@ test("the worker stays on the allowlist and the client can target it", async () 
   assert.ok(calls.every((url) => url.startsWith("https://intel.local/source/")));
   assert.equal(calls.some((url) => url.includes("nist.gov")), false);
 });
+
+test("class lessons reflect the current advisory without sharing the previous risk", () => {
+  function sample(product: string, vector: string) {
+    return lessonFromSources("CVE-2030-4820", [hit("cveawg", {
+      description: "A buffer overflow in a parser.", products: [product], vector,
+      cwes: ["CWE-787"], fixed: "2.4.1", cvss: "7.5",
+    })]).scenario.beats.map(b => b.body).join(" ");
+  }
+  const a = sample("Alpha", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H");
+  const b = sample("Beta", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N");
+  assert.match(a, /Alpha according to CVSS: service disruption/);
+  assert.match(b, /Beta according to CVSS: data exposure/);
+  assert.doesNotMatch(b, /Alpha/);
+});

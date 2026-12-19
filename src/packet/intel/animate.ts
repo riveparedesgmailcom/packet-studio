@@ -606,7 +606,7 @@ function fromProtocol(evidence: Evidence, protocol: "TLS" | "HTTP" | "DNS" | "SS
 }
 
 /** Returns a moving lesson, or null when the record should stay information-only. */
-export function buildAnimatedScenario(evidence: Evidence): Scenario | null {
+function chooseAnimation(evidence: Evidence): Scenario | null {
   if (QUIET.has(evidence.state) || !evidence.description.trim()) return null;
   const templateId = classifyTemplate(evidence.cwes, evidence.description);
   if (templateId) return fromTemplate(evidence, templateId);
@@ -615,4 +615,55 @@ export function buildAnimatedScenario(evidence: Evidence): Scenario | null {
   const profile = profileFor(evidence);
   if (!profile) return null;
   return fromProfile(evidence, profile, Boolean(evidence.remediation || evidence.fixed));
+}
+
+/** Keep sourced facts separate from the illustrative mechanics of the class. */
+export function buildAnimatedScenario(evidence: Evidence): Scenario | null {
+  const lesson = chooseAnimation(evidence);
+  if (!lesson || !lesson.beats.length) return lesson;
+  const product = evidence.products.find(p => p && p.length <= 60) || evidence.id;
+  const impacts = {
+    confidentiality: ["data exposure", "exposición de datos"],
+    integrity: ["unauthorized changes", "cambios no autorizados"],
+    availability: ["service disruption", "interrupción del servicio"],
+  };
+  const context = [product, evidence.affected, ...evidence.cwes.slice(0, 2)].filter(Boolean).join(" · ");
+  const start = lesson.beats[0];
+  lesson.beats[0] = { ...start,
+    body: context + ". " + start.body, bodyEs: context + ". " + start.bodyEs,
+    advanced: context + ". " + (start.advanced || start.body),
+    advancedEs: context + ". " + (start.advancedEs || start.bodyEs),
+  };
+  if (lesson.animationMode !== "conceptual") return lesson;
+  const routing = /route|request path/i.test(evidence.description) && /newline|line feed/i.test(evidence.description);
+  const checks = lesson.beats.findIndex(b => b.stage === "Check");
+  if (routing && lesson.templateId === "env-web" && checks >= 0) {
+    const b = lesson.beats[checks];
+    lesson.beats[checks] = { ...b, ...beat(b.stage, "Compare path normalization", "Comparar la normalización de rutas",
+      product + " may interpret a trailing newline differently from the front layer. Compare the route selected by each layer for the same trace.",
+      product + " puede interpretar un salto de línea final de forma distinta. Compara la ruta elegida en cada capa para la misma traza.") };
+  }
+  if (evidence.impacts.length) {
+    const index = lesson.beats.findLastIndex(b => !/corrected|remediation|patched|defender/i.test(b.stage));
+    const b = lesson.beats[index];
+    if (b && index > 0) {
+      const names = (i: number) => evidence.impacts.map(k => impacts[k][i]).join(", ");
+      const risk = " Potential impact for " + product + " according to CVSS: " + names(0) + ".";
+      const riskEs = " Posible impacto en " + product + " según CVSS: " + names(1) + ".";
+      lesson.beats[index] = { ...b, body: b.body + risk, bodyEs: b.bodyEs + riskEs,
+        advanced: (b.advanced || b.body) + risk, advancedEs: (b.advancedEs || b.bodyEs) + riskEs,
+        diagram: b.diagram ?? {kind: "compare", title: product, titleEs: product,
+          note: "Potential impact from the published score", noteEs: "Posible impacto según la puntuación publicada",
+          cells: evidence.impacts.map(key => ({ label: key, state: "bad" as const })) } };
+    }
+  }
+  const fixIndex = lesson.beats.findIndex(b => /^(corrected|patched|remediation)$/i.test(b.stage));
+  if (fixIndex >= 0 && evidence.fixed && evidence.fixed.length < 60) {
+    const b = lesson.beats[fixIndex];
+    const en = " Check the affected release line against the advisory (" + evidence.fixed + ").";
+    const es = " Verifica la versión afectada en el aviso (" + evidence.fixed + ").";
+    lesson.beats[fixIndex] = { ...b, body: b.body + en, bodyEs: b.bodyEs + es,
+      advanced: (b.advanced || b.body) + en, advancedEs: (b.advancedEs || b.bodyEs) + es };
+  }
+  return lesson;
 }
