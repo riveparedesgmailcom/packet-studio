@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 const base = process.env.BASE_URL || "http://127.0.0.1:4173";
 mkdirSync("artifacts", { recursive: true });
 cpSync("dist", "artifacts/dist", {recursive:true});
+await import("./package-private.mjs");
 const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];

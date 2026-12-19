@@ -1,6 +1,6 @@
 /**
  * Allowlisted CVE proxy for a Cloudflare Worker.
- * Not deployed. No account, zone, DNS, or paid AI call is made by this file.
+ * Bundled into the private demo under /intel.
  *
  * Routes:
  *   GET /health
@@ -29,6 +29,10 @@ function json(body, status) {
 
 function allowed(ip) {
   const now = Date.now();
+  if (hits.size >= 4096) {
+    for (const [key, times] of hits) if (now - times[times.length - 1] >= WINDOW_MS) hits.delete(key);
+    if (hits.size >= 4096 && !hits.has(ip)) return false;
+  }
   const recent = (hits.get(ip) || []).filter((time) => now - time < WINDOW_MS);
   if (recent.length >= LIMIT) {
     hits.set(ip, recent);
@@ -78,7 +82,7 @@ async function pull(url, headers) {
   let last = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+      const response = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(9000) });
       if ((response.status === 403 || response.status === 429) && attempt === 0) {
         last = response;
         await new Promise((resolve) => setTimeout(resolve, 400));
@@ -106,7 +110,7 @@ export default {
     if (!wantsRecent && !wantsCve && !SOURCES.has(sourceName)) return json({ error: "Not found" }, 404);
     const headers = { Accept: "application/json" };
     if (sourceName === "ghsa" || wantsCve) headers["User-Agent"] = "PacketStudio-educational";
-    if (env.NVD_API_KEY && (sourceName === "nvd" || wantsRecent || wantsCve)) headers.apiKey = env.NVD_API_KEY;
+    if (env.NVD_API_KEY && (sourceName === "nvd" || wantsRecent)) headers.apiKey = env.NVD_API_KEY;
     let upstream = "";
     if (wantsRecent) {
       const start = url.searchParams.get("start") || "";
@@ -134,7 +138,8 @@ export default {
     }
     if (!upstream) return json({ error: "Source not allowlisted" }, 400);
     const cacheKey = new Request(`https://packet-studio.invalid/intel${url.pathname}?${url.searchParams.toString()}`, { method: "GET" });
-    const hit = await caches.default.match(cacheKey);
+    const cache = globalThis.caches?.default;
+    const hit = await cache?.match(cacheKey).catch(() => undefined);
     if (hit) return cors(hit);
     const response = await pull(upstream, headers);
     if (!response) return json({ error: "Source did not answer. This is not a not-found result." }, 502);
@@ -142,7 +147,7 @@ export default {
       status: response.status,
       headers: { "Content-Type": "application/json", "Cache-Control": response.ok ? "public, max-age=3600" : "no-store" },
     });
-    if (response.ok) ctx.waitUntil(caches.default.put(cacheKey, stored.clone()));
+    if (response.ok && cache) ctx.waitUntil(cache.put(cacheKey, stored.clone()).catch(() => undefined));
     return cors(stored);
   },
 };

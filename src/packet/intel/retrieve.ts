@@ -227,8 +227,11 @@ function summarizeRecent(cve: Record<string, unknown>): RecentItem | null {
   };
 }
 
-export async function fetchRecent(query: RecentQuery, deps?: { fetch?: typeof fetch; signal?: AbortSignal }): Promise<RecentPage> {
-  const url = recentUrl(query);
+export async function fetchRecent(query: RecentQuery, deps?: { fetch?: typeof fetch; signal?: AbortSignal; worker?: string }): Promise<RecentPage> {
+  const direct = recentUrl(query);
+  const url = direct && deps?.worker ? deps.worker + "/recent?" + new URLSearchParams({
+    start: query.start, end: query.end, startIndex: String(query.startIndex ?? 0), keyword: query.keyword ?? "",
+  }) : direct;
   const fetchedAt = new Date().toISOString();
   if (!url) return { ok: false, status: "bad-range", error: "Date range must be valid and at most 120 days.", total: 0, startIndex: 0, items: [], fetchedAt };
   try {

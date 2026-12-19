@@ -1,3 +1,4 @@
+import { AdvisoryBrief } from "./AdvisoryBrief";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createClock, type PlaybackClock } from "../../packet/clock";
 import { deviceSvg } from "../../packet/device-art";
@@ -343,7 +344,7 @@ export function Studio() {
             </div>
             <StageList clock={clock} scenario={scenario} es={es} onSeek={seek} />
             <div className="ps-pad" style={{ borderTop: "1px solid var(--line)" }}>
-              <p>{es ? scenario.summaryEs : scenario.summary}</p>
+              {record?.description ? <AdvisoryBrief key={record.id + record.description} description={record.description} es={es} /> : <p>{es ? scenario.summaryEs : scenario.summary}</p>}
               <details style={{ marginTop: 10 }}>
                 <summary>{es ? "Por qué esta imagen" : "Why this picture"}</summary>
                 <p>{pictureLimits(scenario, es)}</p>
@@ -557,7 +558,6 @@ function Transport({
       <span className="ps-clock">{time.toFixed(1)}s / {duration}s</span>
       <input
         className="ps-seek"
-        style={{backgroundSize: `${100 * time / Math.max(1,duration)}% 3px`}}
         type="range"
         min={0}
         max={duration}

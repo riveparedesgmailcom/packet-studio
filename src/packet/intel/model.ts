@@ -221,9 +221,9 @@ export function extractRemediation(input: string): string | undefined {
 export function impactsFromVector(vector?: string): Evidence["impacts"] {
   if (!vector) return [];
   const impacts: Evidence["impacts"] = [];
-  const confidentiality = vector.match(/\/C:([NLH])\b/);
-  const integrity = vector.match(/\/I:([NLH])\b/);
-  const availability = vector.match(/\/A:([NLH])\b/);
+  const confidentiality = vector.match(/\/V?C:([NLH])\b/);
+  const integrity = vector.match(/\/V?I:([NLH])\b/);
+  const availability = vector.match(/\/V?A:([NLH])\b/);
   if (confidentiality && confidentiality[1] !== "N") impacts.push("confidentiality");
   if (integrity && integrity[1] !== "N") impacts.push("integrity");
   if (availability && availability[1] !== "N") impacts.push("availability");

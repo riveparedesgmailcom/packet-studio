@@ -644,7 +644,8 @@ export function buildAnimatedScenario(evidence: Evidence): Scenario | null {
       product + " puede interpretar un salto de línea final de forma distinta. Compara la ruta elegida en cada capa para la misma traza.") };
   }
   if (evidence.impacts.length) {
-    const index = lesson.beats.findLastIndex(b => !/corrected|remediation|patched|defender/i.test(b.stage));
+    let index = lesson.beats.length - 1;
+    while (index >= 0 && /corrected|remediation|patched|defender/i.test(lesson.beats[index].stage)) index--;
     const b = lesson.beats[index];
     if (b && index > 0) {
       const names = (i: number) => evidence.impacts.map(k => impacts[k][i]).join(", ");
