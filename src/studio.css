@@ -549,3 +549,14 @@ dialog.ps-dialog[open] { margin:auto; }
   .ps button.guide-link { font-size:11px; min-height:24px; }
   .ps .guide-move button { min-height:44px; }
 }
+
+.guide-heading { display:flex; align-items:center; flex-wrap:wrap; gap:3px 12px; }
+.ps .guide-heading .ps-pill { font-size:12px; padding:2px 7px; }
+.ps-guide progress { appearance:none; border:none; border-radius:5px; overflow:hidden; background:#324657; }
+.ps-guide progress::-webkit-progress-bar { background:#324657; }
+.ps-guide progress::-webkit-progress-value { background:var(--mint); }
+.ps-guide progress::-moz-progress-bar { background:var(--mint); }
+@media(max-width:600px) {
+  .ps .ps-titlebar { row-gap:7px !important; }
+  .ps .guide-heading { justify-content:space-between; }
+}

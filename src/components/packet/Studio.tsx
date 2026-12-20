@@ -348,14 +348,16 @@ export function Studio() {
       <main className="ps-main">
         <div className="ps-spread ps-titlebar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
           <div>
+            <div className="guide-heading">
             <button className="guide-link" onClick={() => {
               const guide = document.getElementById("lesson-guide");
               guide?.focus({ preventScroll:true });
               guide?.scrollIntoView({block:"nearest"});
             }}>{es ? "Guía paso a paso" : "Guided walkthrough"} · v1.3 ↘</button>
+              <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
+            </div>
             <div className="ps-row" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <h1>{es ? scenario.titleEs : scenario.title}</h1>
-              <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
             </div>
           </div>
           <div className="ps-row">

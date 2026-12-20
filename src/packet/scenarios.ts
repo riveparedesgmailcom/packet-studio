@@ -762,7 +762,6 @@ export const SCENARIOS: Record<string, Scenario> = {
         bodyEs: "El mensaje incluye un campo de longitud que indica más datos de los que caben. El servidor vulnerable confía en esa cifra al decidir cuánto copiar.",
         advanced: "The receiver must account for the heartbeat header and required padding when checking the payload against the available record. A mismatch establishes invalid input. Disclosure requires a separate observation.",
         advancedEs: "El receptor debe tener en cuenta el encabezado y el relleno obligatorio al validar la longitud. Una discrepancia indica una entrada inválida. Para demostrar una fuga hace falta otra observación.",
-        overlay: "memory-ok",
       },
       {
         t: 42,
