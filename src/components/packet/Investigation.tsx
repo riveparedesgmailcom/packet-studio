@@ -80,7 +80,7 @@ export function Investigation({scenario,intel,time,es,onSeek}:{
         <label className="ps-flow-choice">{tr("Connection","Conexión")}
           <select value={link} onChange={e=>setLink(Number(e.target.value))}>{links.map((l,i)=><option key={i} value={i}>{l.from.label} ↔ {l.to.label}</option>)}</select>
         </label>
-        <div className="ps-risk">{risks.map((r,i)=><button type="button" key={r[0]} aria-pressed={i===risk} onClick={()=>setRisk(i)}>
+        <div className="ps-risk">{risks.map((r,i)=><button type="button" key={r[0]} aria-label={r[0]+" · "+r[es?2:1]} aria-pressed={i===risk} onClick={()=>setRisk(i)}>
           {r[0]}{complete.includes(link+"-"+i)?" ✓":""}</button>)}</div>
         <h2>{choice[es?2:1]}</h2><p>{choice[es?4:3]}</p>
         <p className="ps-result">{choice[es?6:5]}</p>

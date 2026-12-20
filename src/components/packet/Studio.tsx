@@ -424,7 +424,7 @@ export function Studio() {
                 <p>{pictureLimits(scenario, es)}</p>
               </details>
               <ul>
-                {scenario.citations.map((citation) => (
+                {scenario.citations.filter(citation=>/^https:\/\//i.test(citation.href)).map((citation) => (
                   <li key={citation.href}>
                     <a href={citation.href} target="_blank" rel="noreferrer">{citation.label}</a>
                   </li>
