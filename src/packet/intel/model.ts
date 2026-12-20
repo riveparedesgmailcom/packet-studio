@@ -968,6 +968,7 @@ export function evidenceToCveRecord(evidence: Evidence) {
     severity: evidence.severity,
     cwes: evidence.cwes,
     kev: evidence.kev === true,
+    kevChecked: evidence.kev !== "unknown",
     published: evidence.published,
     references: evidence.references,
     products: evidence.products,

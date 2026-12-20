@@ -1,3 +1,4 @@
+import { Investigation } from "./Investigation";
 import { StudyNotes } from "./StudyNotes";
 import { AdvisoryBrief } from "./AdvisoryBrief";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -19,11 +20,12 @@ import { LatestCves } from "./LatestCves";
 import { Topology } from "./Topology";
 import { AnalystView, InspectorView, SequenceView } from "./Views";
 
+const Network3D = lazy(() => import("./Network3D"));
 const RecordClip = lazy(() => import("./RecordClip").then((mod) => ({ default: mod.RecordClip })));
 
 type Level = "beginner" | "intermediate" | "advanced";
 type Lang = "en" | "es";
-type View = "network" | "sequence" | "inspector" | "analyst";
+type View = "network" | "sequence" | "inspector" | "analyst" | "lab";
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
 const KIT = ["client", "router", "server", "firewall", "database", "cloud"] as const;
@@ -53,6 +55,7 @@ export function Studio() {
   const [query, setQuery] = useState("");
   const [scenario, setScenario] = useState<Scenario>(SCENARIOS.heartbleed!);
   const [notice, setNotice] = useState<Resolve | null>(null);
+  const [intel, setIntel] = useState<IntelLesson | null>(null);
   const [record, setRecord] = useState<CveRecord | null>(null);
   const [intelState, setIntelState] = useState<IntelState | null>(null);
   const [historyNote, setHistoryNote] = useState<string | null>(null);
@@ -138,6 +141,7 @@ export function Studio() {
     gate.current.start();
     setLoading(false);
     setScenario(next);
+    setIntel(null);
     setNotice(null);
     setRecord(null);
     setIntelState(null);
@@ -151,6 +155,7 @@ export function Studio() {
   };
 
   const applyLesson = (lesson: IntelLesson) => {
+    setIntel(lesson);
     setRecord(evidenceToCveRecord(lesson.evidence));
     setIntelState(lesson.evidence.state);
     setScenario(lesson.scenario);
@@ -279,7 +284,7 @@ export function Studio() {
       <main className="ps-main">
         <div className="ps-spread ps-titlebar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
           <div>
-            <p className="ps-kicker">{es ? "Laboratorio de redes" : "Network lab"} · 1.1</p>
+            <p className="ps-kicker">{es ? "Laboratorio de redes" : "Network lab"} · 1.2</p>
             <div className="ps-row" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <h1>{es ? scenario.titleEs : scenario.title}</h1>
               <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
@@ -307,6 +312,7 @@ export function Studio() {
                   ["sequence", es ? "Secuencia" : "Sequence"],
                   ["inspector", es ? "Inspector" : "Inspector"],
                   ["analyst", es ? "Registros" : "Logs"],
+                  ["lab", es ? "Lab" : "Lab"],
                 ] as const
               ).map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>
@@ -317,6 +323,7 @@ export function Studio() {
                 onPause={() => setPlaying(false)} onJump={t => { seek(t); setView("network"); setSelectedId(null); }} />
             </nav>
             <Stage
+              intel={intel}
               clock={clock}
               scenario={scenario}
               view={view}
@@ -429,6 +436,7 @@ export function Studio() {
 }
 
 function Stage({
+  intel,
   onLogs,
   clock,
   scenario,
@@ -443,6 +451,7 @@ function Stage({
   clock: PlaybackClock;
   scenario: Scenario;
   view: View;
+  intel: IntelLesson | null;
   onLogs: () => void;
   es: boolean;
   level: Level;
@@ -453,6 +462,7 @@ function Stage({
 }) {
   const time = useSyncExternalStore(clock.subscribe, clock.getTime, clock.getTime);
   const beat = scenario.beats[beatIndex(scenario, time)];
+  const [depth, setDepth] = useState(false);
   const selected = scenario.packets.find(packet => packet.id === selectedId) ??
     scenario.packets.find(packet => time >= packet.start && time < packet.start + packet.travel) ?? null;
   const incident = useMemo(() => incidentExample(scenario), [scenario]);
@@ -460,8 +470,9 @@ function Stage({
   const body = beat ? explanation(beat, level, es) : "";
   return (
     <>
-      {view === "network" && (
+      {view === "network" && !depth && (
         <Topology
+          onDepth={() => setDepth(true)}
           scenario={scenario}
           time={time}
           onJump={(t) => onSeek(t + 0.1)}
@@ -473,6 +484,10 @@ function Stage({
           onSelect={onSelect}
         />
       )}
+      {view === "network" && depth && <Suspense fallback={<p className="ps-pad">{es ? "Cargando 3D…" : "Loading 3D…"}</p>}>
+        <Network3D scenario={scenario} time={time} onExit={() => setDepth(false)} onSelect={onSelect} es={es} onSeek={onSeek} />
+      </Suspense>}
+      {view === "lab" && <Investigation key={scenario.id} scenario={scenario} intel={intel} time={time} es={es} onSeek={onSeek} />}
       {view === "sequence" && (
         <div className="ps-pad">
           <SequenceView scenario={scenario} time={time} es={es} selectedId={selectedId} onSelect={onSelect} onSeek={onSeek} />
@@ -650,7 +665,7 @@ function SearchNotice({
           {intelState ? ` · ${stateLabel(intelState, es)}` : ""}
           {record.severity ? ` · ${record.severity}` : ""}
           {record.cvss ? ` · CVSS ${record.cvss}` : ""}
-          {record.kev ? " · CISA KEV" : es ? " · KEV no comprobado" : " · KEV not checked"}
+          {record.kev ? " · CISA KEV" : record.kevChecked ? (es ? " · Sin entrada en KEV" : " · Not listed in KEV") : es ? " · KEV no comprobado" : " · KEV not checked"}
           {record.products && record.products.length > 0 ? ` · ${record.products.join(", ")}` : ""}
           {record.cwes.length ? ` · ${record.cwes.join(", ")}` : es ? " · sin CWE" : " · no CWE"}
           <button type="button" className="ps-refresh" onClick={onRetry}>{es ? "Actualizar" : "Refresh"}</button>

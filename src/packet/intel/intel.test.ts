@@ -21,6 +21,7 @@ import {
 } from "./retrieve.ts";
 import {
   factsFromCveRecord,
+  evidenceToCveRecord,
   impactsFromVector,
   lessonFromSources,
   type PartialFacts,
@@ -419,4 +420,14 @@ test("class lessons reflect the current advisory without sharing the previous ri
 
 test("uses vulnerable-system impact fields for CVSS 4 and ignores subsequent systems", () => {
   assert.deepEqual(impactsFromVector("CVSS:4.0/AV:N/VC:H/VI:N/VA:L/SC:N/SI:H/SA:N"), ["confidentiality", "availability"]);
+});
+
+test("CISA KEV negative, unknown and listed are distinct in the UI",async()=>{
+  for (const kev of [false, true, "unknown"] as const) {
+    const {evidence}=lessonFromSources("CVE-2030-8282",[],undefined,{kev});
+    const record=evidenceToCveRecord(evidence);
+    assert.equal(record.kevChecked,kev!=="unknown");
+    assert.equal(record.kev,kev===true);
+  }
+  assert.equal(await loadKevIds("https://empty.local",async()=>Response.json({ids:[]})),undefined);
 });

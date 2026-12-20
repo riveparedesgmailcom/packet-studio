@@ -75,6 +75,7 @@ export async function loadKevIds(worker?: string, doFetch: typeof fetch = fetch,
         : null;
     if (!raw) return undefined;
     const ids = new Set(raw.map((id) => String(id ?? "").toUpperCase()).filter((id) => CVE_RE.test(id)));
+    if (!ids.size) return undefined;
     kevMemory = { worker, at: now, ids };
     return ids;
   } catch {

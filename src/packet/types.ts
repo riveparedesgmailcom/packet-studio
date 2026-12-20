@@ -131,6 +131,7 @@ export interface CveRecord {
   severity?: string;
   cwes: string[];
   kev: boolean;
+  kevChecked?: boolean;
   kevName?: string;
   published?: string;
   references: { url: string; source?: string }[];

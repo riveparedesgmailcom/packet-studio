@@ -30,7 +30,7 @@ const LAB = "192.0.2.14";
 const HOST = "192.0.2.21";
 
 function sensorFromName(name: string): SocSensor {
-  const lower = name.toLowerCase();
+  const lower = (name.match(/\bsource=([^\s]+)/)?.[1] ?? name).toLowerCase();
   if (lower.includes("sysmon")) return "sysmon";
   if (lower.includes("zeek")) return "zeek";
   if (lower.includes("suricata")) return "suricata";
@@ -59,11 +59,11 @@ function extras(id: string, template: string | undefined, t0: number, t1: number
   if (id === "CVE-2014-0160") {
     add(out, "firewall", "suspicious", t0, `action=allow proto=tcp src=${LAB} dst=${HOST} dpt=443`, "Allowed connection. Does not show heartbeat contents.", "Conexión permitida. No muestra el contenido del heartbeat.");
   } else if (id === "CVE-2021-44228") {
-    add(out, "dns", "suspicious", t0, "query=lookup.example.invalid qtype=A rcode=NXDOMAIN", "Outbound name from the lab host. The name is not a payload.", "Nombre saliente del equipo de laboratorio. El nombre no es una carga.");
+    add(out, "dns", "suspicious", t0, "query=lookup.example.invalid qtype=A rcode=NOERROR answer=198.51.100.7", "Outbound name from the lab host. The name is not a payload.", "Nombre saliente del equipo de laboratorio. El nombre no es una carga.");
     add(out, "firewall", "suspicious", t0, `action=allow proto=tcp src=${HOST} dst=198.51.100.7 dpt=389`, "Egress allowed. A destination is not proof of a payload.", "Salida permitida. Un destino no demuestra una carga.");
   } else if (id === "CVE-2017-0144") {
     add(out, "firewall", "suspicious", t0, `action=allow proto=tcp src=${LAB} dst=${HOST} dpt=445`, "SMB port allowed by lab policy.", "El puerto SMB está permitido en el laboratorio.");
-    add(out, "windows-security", "impact", t1, "EventID=5145 Computer=lab-01 ShareName=IPC$ SubjectUserName=ANONYMOUS LOGON", "Share access observed. One event is not this CVE.", "Acceso a recurso compartido. Un evento no es este CVE.");
+    add(out, "windows-security", "suspicious", t1, "EventID=5145 Computer=lab-01 ShareName=IPC$ SubjectUserName=ANONYMOUS LOGON", "Share access check. Verify the outcome separately.", "Comprobación de acceso. Verifica el resultado por separado.");
   } else if (id === "CVE-2019-0708") {
     add(out, "windows-security", "suspicious", t0, "EventID=4625 Computer=lab-01 LogonType=10 Status=0xC000006D", "Failed sign-in. It does not describe a pre-auth channel.", "Inicio de sesión fallido. No describe un canal previo a la autenticación.");
   } else if (id === "CVE-2020-1472") {
@@ -142,7 +142,7 @@ export function socTimeline(scenario: Scenario): SocRecord[] | null {
     sensor: "audit",
     summary: example.en,
     summaryEs: example.es,
-    fields: "action=compare_identity_resource_and_time synthetic=true live_collection=false",
+    fields: "action=review_correlated_evidence synthetic=true live_collection=false",
   });
   return records.sort((a, b) => a.t - b.t || a.id.localeCompare(b.id));
 }

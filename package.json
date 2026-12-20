@@ -1,7 +1,7 @@
 {
   "name": "packet-studio",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,10 +13,12 @@
     "test:browser": "node scripts/browser-e2e.mjs"
   },
   "dependencies": {
+    "three": "0.180.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/three": "0.180.0",
     "@tailwindcss/vite": "^4.3.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",

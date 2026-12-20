@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Added a bilingual investigation lab for trace correlation, intelligence review and per-connection STRIDE exercises.
+- Added an offline Three.js network projection synchronized to the existing lesson clock.
+- Differentiated unverified catalog status from a checked negative. Corrected the Log4Shell DNS example and derived simulated log sources from the source field.
+
+
 ## 1.1.0
 
 - Added a loopback-only Git Bash launcher and portable build with an offline mode.

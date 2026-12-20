@@ -2,7 +2,7 @@
 
 Interactive, defensive cybersecurity lessons. Each reviewed scenario is a timed sequence of stages: a topology with device icons, packets that travel real hops and disappear on arrival, a stage list, and a packet inspector. English and Spanish. Beginner, intermediate, and advanced text are not the same.
 
-Version **1.1.0**. `npm run dev` renders `src/components/packet/Studio.tsx`.
+Version **1.2.0**. `npm run dev` renders `src/components/packet/Studio.tsx`.
 
 ## What is in this tree
 
@@ -44,3 +44,10 @@ npm run dev
 After a production build, run `node scripts/package-private.mjs` to create the private Worker module under `artifacts/worker`. It serves the static files and proxies fixed advisory sources under `/intel`, including the CISA KEV catalog at `/intel/kev`. The regular static build queries public sources directly and does not download KEV by itself. Optional browser AI selects an existing sentence from a source when a local model is already available. Nothing here is deployed. See `DEPLOYMENT.md` and `KNOWN_ISSUES.md`.
 
 Educational visualizations only. Fields marked synthetic are not captures.
+
+## Investigation lab and 3D
+
+- Open Lab and use Next evidence. Compare the suspicious signal with the later outcome using trace IDs in the fictional records. Seeking backwards hides later evidence.
+- Intel shows the lookup time, available advisory fields and sources. Local lessons show their reference links without implying a fresh lookup.
+- Threat model provides six STRIDE questions per candidate boundary. Checkmarks track this exercise while the panel is open.
+- On Network select 3D. Drag to orbit, adjust magnification or reset the camera. Select the moving arrow or its label to inspect a packet. Select 2D for the original diagram. Video export retains the 2D presentation.

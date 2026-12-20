@@ -17,6 +17,7 @@ export function Topology({
   selectedId,
   onSelect,
   onJump,
+  onDepth,
   diagram,
   es = false,
   focus,
@@ -27,6 +28,7 @@ export function Topology({
   overlay: Overlay;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onDepth?: () => void;
   onJump?: (t: number) => void;
   diagram?: Diagram;
   es?: boolean;
@@ -210,6 +212,7 @@ export function Topology({
           overlay !== "none" && <OverlayCard overlay={overlay} es={es} className={overlayClass(scenario.devices)} />
         )}
       <div className="ps-zoom">
+        {onDepth && <button type="button" className="ps-depth" onClick={onDepth}>3D</button>}
         <button type="button" aria-label="Zoom out" onClick={() => { releaseFollow(); setScale((current) => stepScale(current, -1)); }}>−</button>
         <button
           type="button"
