@@ -58,11 +58,11 @@ export interface RecentQuery {
 const memory = new Map<string, { at: number; lookup: IntelLookup }>();
 const inflight = new Map<string, Promise<IntelLookup>>();
 const KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
-let kevMemory: { at: number; ids: Set<string> } | null = null;
+let kevMemory: { worker?: string; at: number; ids: Set<string> } | null = null;
 
 /** CISA KEV ids. Undefined means the catalog was not checked, which is not the same as absent. */
 export async function loadKevIds(worker?: string, doFetch: typeof fetch = fetch, now = Date.now()): Promise<Set<string> | undefined> {
-  if (!worker && kevMemory && now - kevMemory.at < INTEL_TTL_MS) return kevMemory.ids;
+  if (kevMemory && kevMemory.worker === worker && now - kevMemory.at < INTEL_TTL_MS) return kevMemory.ids;
   const url = worker ? `${worker.replace(/\/$/, "")}/kev` : KEV_URL;
   try {
     const response = await doFetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(2500) });
@@ -75,7 +75,8 @@ export async function loadKevIds(worker?: string, doFetch: typeof fetch = fetch,
         : null;
     if (!raw) return undefined;
     const ids = new Set(raw.map((id) => String(id ?? "").toUpperCase()).filter((id) => CVE_RE.test(id)));
-    if (!worker) kevMemory = { at: now, ids };
+    if (!ids.size) return undefined;
+    kevMemory = { worker, at: now, ids };
     return ids;
   } catch {
     return undefined;

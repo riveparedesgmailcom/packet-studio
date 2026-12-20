@@ -1,4 +1,5 @@
 import { cpSync, mkdirSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4173";
@@ -8,8 +9,90 @@ await import("./package-private.mjs");
 const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
+const local = spawn(process.execPath, ["scripts/local.mjs","--offline","--no-open"], {env:{...process.env,PORT:"4189"},stdio:"inherit"});
 page.on("pageerror", (error) => errors.push(String(error)));
 try {
+  const localUrl = "http://127.0.0.1:4189";
+  for (let i=0; i<50; i++) {
+    if (await fetch(localUrl + "/intel/health").then(r => r.ok).catch(() => false)) break;
+    await page.waitForTimeout(100);
+  }
+  const requests = [];
+  page.on("request", r => { if (/^https?:/.test(r.url()) && !r.url().startsWith(localUrl)) requests.push(r.url()); });
+  await page.goto(localUrl, {waitUntil:"networkidle"});
+  if (requests.length) errors.push("Offline app loaded external URLs " + requests.join(", "));
+  page.setDefaultTimeout(6000);
+  const guide = page.locator(".ps-guide");
+  for (const [name, expected] of [["Normal echo","16 bytes"],["Patched","silent"],["Memory leak","boundary"]]) {
+    await guide.getByRole("button",{name:new RegExp(name)}).click();
+    await page.locator(".ps-caption").filter({hasText:expected}).waitFor();
+  }
+  await guide.locator("summary").click();
+  await guide.getByText(/Size is a clue/).waitFor();
+  await page.screenshot({ path:"artifacts/guide.png" });
+  await page.getByLabel("Language",{exact:true}).selectOption("es");
+  await page.getByLabel("Detail",{exact:true}).selectOption("beginner");
+  await page.locator(".ps-caption").filter({hasText:"página adjunta"}).waitFor();
+  await page.getByLabel("Detail",{exact:true}).selectOption("advanced");
+  await page.locator(".ps-caption").filter({hasText:"respuesta descifrada"}).waitFor();
+  await page.getByLabel("Language",{exact:true}).selectOption("en");
+  await page.getByLabel("Detail",{exact:true}).selectOption("intermediate");
+  await guide.getByRole("checkbox").check();
+  await guide.getByRole("button",{name:/Patched/}).click();
+  await guide.getByRole("button",{name:/Back/}).click();
+  await page.getByRole("button",{name:"Play",exact:true}).click();
+  await guide.getByRole("button",{name:/Patched/,pressed:true}).waitFor({timeout:10000});
+  await page.getByRole("button",{name:"Play",exact:true}).waitFor();
+  await page.reload({waitUntil:"networkidle"});
+  await page.getByRole("button",{name:/Skip to first event/}).click();
+  await page.locator(".ps-flight-list button").first().click();
+  await page.locator(".ps-event-picker select").selectOption({index:2});
+  const notes = page.locator(".ps-notes-btn");
+  await notes.click();
+  await page.locator("#new-note").fill("Follow the response");
+  await page.getByRole("button",{name:"Save note"}).click();
+  await page.reload({waitUntil:"networkidle"});
+  await notes.focus();
+  await page.keyboard.press("Space");
+  await page.locator(".ps-note-time").click();
+  if (await page.getByLabel("Lesson time").inputValue() !== "13") errors.push("Note did not seek to response");
+  await notes.click();
+  await page.getByRole("button",{name:"Delete",exact:true}).click();
+  await page.getByRole("button",{name:"Undo deletion"}).click();
+  await page.getByText("Follow the response",{exact:true}).waitFor();
+  await page.screenshot({path:"artifacts/notes.png"});
+  await page.keyboard.press("Escape");
+  const btn = name=>page.getByRole("button",{name,exact:true});
+  await btn("3D").click();
+  await page.locator(".ps-world svg path").first().waitFor({state:"attached"});
+  await btn("Rotate right").click();
+  await page.locator(".ps-dot3").first().waitFor();
+  await page.screenshot({path:"artifacts/orbit.png"});
+  await btn("2D").click();
+  await btn("Lab").click();
+  await page.getByRole("button",{name:/Next evidence/}).click();
+  await page.getByRole("button",{name:/Next evidence/}).click();
+  for(const item of await page.locator(".ps-clue").filter({hasText:"trace_id="}).all()) await item.click();
+  await btn("Check evidence").click();
+  await page.getByText(/Matching trace/).waitFor();
+  await page.screenshot({path:"artifacts/hunt.png"});
+  await btn("Threat model").click();
+  await page.locator(".ps-lab input").check();
+  await page.getByText(/Reviewed · 1/).waitFor();
+  await btn("Intel").click();
+  await page.getByText(/Built-in lesson/).waitFor();
+  await page.setViewportSize({width:390,height:844});
+  await btn("Network").click();
+  await btn("3D").click();
+  await page.locator(".ps-world svg path").first().waitFor({state:"attached"});
+  await page.screenshot({path:"artifacts/phone-3d.png"});
+  await btn("2D").click();
+  await page.getByLabel("Search",{exact:true}).fill("DNS");
+  await btn("Show").click();
+  await btn("3D").click();
+  await page.locator(".ps-key3").waitFor();
+  await page.screenshot({path:"artifacts/dns-3d.png"});
+  page.setDefaultTimeout(30000);
   await page.goto(base, { waitUntil: "networkidle" });
   for (const [width, height] of [[375, 812], [390, 844], [430, 932], [768, 1024], [1366, 768], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
@@ -77,6 +160,7 @@ try {
   await page.screenshot({ path: "artifacts/anim-failure.png" }).catch(() => {});
   errors.push(String(error));
 }
+local.kill();
 await browser.close();
 if (errors.length) {
   console.error(errors.join("\n"));

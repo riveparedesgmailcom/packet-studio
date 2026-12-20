@@ -1,3 +1,4 @@
+import { boundaries, huntResult } from "./investigation.ts";
 import { incidentExample } from "./telemetry.ts";
 import { filterSoc, socCsv, socJson, socTimeline } from "./soc.ts";
 import assert from "node:assert/strict";
@@ -149,4 +150,22 @@ it("exports timeline-aligned synthetic SOC rows without exploit text", () => {
   assert.equal(generated.some((row) => row.role === "scenario-evidence"), false);
   assert.ok(generated.some((row) => row.sensor === "web"));
   assert.match(socCsv(generated), /synthetic/);
+});
+
+it("checks event order, playback visibility and trace identity before crediting a hunt", () => {
+  const rows = socTimeline(SCENARIOS.heartbleed!)!;
+  assert.equal(rows.find(r=>r.id === "signal")!.sensor,"tls-debug");
+  const picks = new Set(["signal", "effect"]);
+  assert.equal(huntResult(rows,picks,0),false);
+  assert.equal(huntResult(rows,picks,66),true);
+  assert.equal(huntResult(rows.map(r=>r.id==="effect"?{...r,fields:"trace_id=different"}:r),picks,66),false);
+  assert.equal(huntResult(rows.map(r=>r.id==="effect"?{...r,t:0}:r),picks,66),false);
+  assert.equal(huntResult(rows,new Set(["signal","scenario"]),66),false);
+  assert.equal(boundaries(SCENARIOS.heartbleed!)[0]!.events.length,7);
+});
+it("uses the source field even when an audit message mentions authentication",()=>{
+  const lesson = {...SCENARIOS.heartbleed!,id:"intel-CVE-2026-155940"};
+  assert.equal(socTimeline(lesson)!.find(r=>r.id==="effect")!.sensor,"audit");
+  const dns=socTimeline(SCENARIOS.log4shell!)!.find(r=>r.sensor==="dns")!;
+  assert.match(dns.fields,/NOERROR answer=198\.51\.100\.7/);
 });

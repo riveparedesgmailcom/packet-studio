@@ -1,3 +1,6 @@
+import { Guide } from "./Guide";
+import { Investigation } from "./Investigation";
+import { StudyNotes } from "./StudyNotes";
 import { AdvisoryBrief } from "./AdvisoryBrief";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createClock, type PlaybackClock } from "../../packet/clock";
@@ -22,11 +25,12 @@ import { protocolScenario } from "../../packet/protocol-atlas";
 import { Topology } from "./Topology";
 import { AnalystView, InspectorView, SequenceView } from "./Views";
 
+const Network3D = lazy(() => import("./Network3D"));
 const RecordClip = lazy(() => import("./RecordClip").then((mod) => ({ default: mod.RecordClip })));
 
 type Level = "beginner" | "intermediate" | "advanced";
 type Lang = "en" | "es";
-type View = "network" | "sequence" | "inspector" | "analyst" | "atlas" | "terms";
+type View = "network" | "sequence" | "inspector" | "analyst" | "atlas" | "terms" | "lab";
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
 const KIT = ["client", "router", "server", "firewall", "database", "cloud"] as const;
@@ -54,13 +58,15 @@ function confidenceLabel(scenario: Scenario, es: boolean): string {
 export function Studio() {
   const clock = useRef(createClock(0)).current;
   const [query, setQuery] = useState("");
-  const [scenario, setScenario] = useState<Scenario>(() => protocolScenario("dns") ?? SCENARIOS.heartbleed!);
+  const [scenario, setScenario] = useState<Scenario>(SCENARIOS.heartbleed!);
   const [notice, setNotice] = useState<Resolve | null>(null);
+  const [intel, setIntel] = useState<IntelLesson | null>(null);
   const [record, setRecord] = useState<CveRecord | null>(null);
   const [intelState, setIntelState] = useState<IntelState | null>(null);
   const [historyNote, setHistoryNote] = useState<string | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [stepPause, setStepPause] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [view, setView] = useState<View>("network");
@@ -93,6 +99,14 @@ export function Studio() {
       const delta = ((now - last) / 1000) * speedRef.current;
       last = now;
       let next = clock.getTime() + delta;
+      if (stepPause) {
+        const boundary = scenario.beats[beatIndex(scenario, clock.getTime()) + 1];
+        if (boundary && next >= boundary.t) {
+          clock.setTime(boundary.t);
+          setPlaying(false);
+          return;
+        }
+      }
       if (next >= durationRef.current) {
         if (loopRef.current) next = 0;
         else {
@@ -106,12 +120,14 @@ export function Studio() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, clock]);
+  }, [playing, clock, stepPause, scenario]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      if (event.code === "Space" && (event.repeat || target?.closest("button, a, summary"))) return;
       if (document.querySelector("dialog[open]")) return;
       if (event.code === "Space") {
         event.preventDefault();
@@ -143,6 +159,7 @@ export function Studio() {
     setLoading(false);
     setScenario(fabric ?? next);
     if (fabric) setAtlasId(next.id);
+    setIntel(null);
     setNotice(null);
     setRecord(null);
     setIntelState(null);
@@ -156,6 +173,7 @@ export function Studio() {
   };
 
   const applyLesson = (lesson: IntelLesson) => {
+    setIntel(lesson);
     setRecord(evidenceToCveRecord(lesson.evidence));
     setIntelState(lesson.evidence.state);
     setScenario(lesson.scenario);
@@ -234,6 +252,7 @@ export function Studio() {
     gate.current.start();
     setLoading(false);
     setScenario(next);
+    setIntel(null);
     setNotice(null);
     setRecord(null);
     setIntelState(null);
@@ -252,6 +271,7 @@ export function Studio() {
     setAtlasId(id);
     setLoading(false);
     setScenario(next);
+    setIntel(null);
     setNotice(null);
     setRecord(null);
     setIntelState(null);
@@ -328,10 +348,16 @@ export function Studio() {
       <main className="ps-main">
         <div className="ps-spread ps-titlebar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
           <div>
-            <p className="ps-kicker">{es ? "Laboratorio de redes" : "Network lab"} · 1.0</p>
+            <div className="guide-heading">
+            <button className="guide-link" onClick={() => {
+              const guide = document.getElementById("lesson-guide");
+              guide?.focus({ preventScroll:true });
+              guide?.scrollIntoView({block:"nearest"});
+            }}>{es ? "Guía paso a paso" : "Guided walkthrough"} · v1.3 ↘</button>
+              <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
+            </div>
             <div className="ps-row" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <h1>{es ? scenario.titleEs : scenario.title}</h1>
-              <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
             </div>
           </div>
           <div className="ps-row">
@@ -356,6 +382,7 @@ export function Studio() {
                   ["sequence", es ? "Secuencia" : "Sequence"],
                   ["inspector", es ? "Inspector" : "Inspector"],
                   ["analyst", es ? "Registros" : "Logs"],
+                  ["lab", "Lab"],
                   ["atlas", es ? "Protocolos" : "Protocols"],
                   ["terms", es ? "Términos" : "Terms"],
                 ] as const
@@ -364,8 +391,11 @@ export function Studio() {
                   {label}
                 </button>
               ))}
+              <StudyNotes key={scenario.id} clock={clock} scenario={scenario} es={es}
+                onPause={() => setPlaying(false)} onJump={t => { seek(t); setView("network"); setSelectedId(null); }} />
             </nav>
-            <Stage
+            <Stage key={scenario.id}
+              intel={intel}
               clock={clock}
               scenario={scenario}
               view={view}
@@ -378,7 +408,7 @@ export function Studio() {
               es={es}
               level={level}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={id => { setSelectedId(id); setPlaying(false); setView("inspector"); }}
               events={events}
               onSeek={seek}
             />
@@ -398,6 +428,15 @@ export function Studio() {
             />
           </section>
           <aside className="ps-box ps-rail">
+            <Guide clock={clock} scenario={scenario} es={es} pause={stepPause} setPause={setStepPause}
+              jump={time => {
+                seek(time);
+                setView("network");
+                setSelectedId(null);
+                if (window.matchMedia("(max-width: 980px)").matches) {
+                  requestAnimationFrame(() => document.querySelector(".ps-work")?.scrollIntoView({block:"start"}));
+                }
+              }} />
             <div className="ps-spread ps-pad" style={{ display: "flex", justifyContent: "space-between" }}>
               <strong>{es ? "Etapas" : "Lesson stages"}</strong>
               <span className="ps-mono">{stages.length}</span>
@@ -410,7 +449,7 @@ export function Studio() {
                 <p>{pictureLimits(scenario, es)}</p>
               </details>
               <ul>
-                {scenario.citations.map((citation) => (
+                {scenario.citations.filter(citation=>/^https:\/\//i.test(citation.href)).map((citation) => (
                   <li key={citation.href}>
                     <a href={citation.href} target="_blank" rel="noreferrer">{citation.label}</a>
                   </li>
@@ -483,6 +522,7 @@ export function Studio() {
 }
 
 function Stage({
+  intel,
   onLogs,
   atlasId,
   termId,
@@ -502,6 +542,7 @@ function Stage({
   clock: PlaybackClock;
   scenario: Scenario;
   view: View;
+  intel: IntelLesson | null;
   onLogs: () => void;
   atlasId: string | null;
   termId: string | null;
@@ -517,14 +558,17 @@ function Stage({
 }) {
   const time = useSyncExternalStore(clock.subscribe, clock.getTime, clock.getTime);
   const beat = scenario.beats[beatIndex(scenario, time)];
-  const selected = scenario.packets.find((packet) => packet.id === selectedId) ?? null;
+  const [depth, setDepth] = useState(false);
+  const selected = scenario.packets.find(packet => packet.id === selectedId) ??
+    scenario.packets.find(packet => time >= packet.start && time < packet.start + packet.travel) ?? null;
   const incident = useMemo(() => incidentExample(scenario), [scenario]);
   const count = incident?.times.filter(t => t <= time).length ?? 0;
   const body = beat ? explanation(beat, level, es) : "";
   return (
     <>
-      {view === "network" && (
+      {view === "network" && !depth && (
         <Topology
+          onDepth={() => setDepth(true)}
           scenario={scenario}
           time={time}
           onJump={(t) => onSeek(t + 0.1)}
@@ -536,12 +580,16 @@ function Stage({
           onSelect={onSelect}
         />
       )}
+      {view === "network" && depth && <Suspense fallback={<p className="ps-pad">{es ? "Cargando 3D…" : "Loading 3D…"}</p>}>
+        <Network3D scenario={scenario} time={time} onExit={() => setDepth(false)} onSelect={onSelect} es={es} onSeek={onSeek} />
+      </Suspense>}
+      {view === "lab" && <Investigation key={scenario.id} scenario={scenario} intel={intel} time={time} es={es} onSeek={onSeek} />}
       {view === "sequence" && (
         <div className="ps-pad">
           <SequenceView scenario={scenario} time={time} es={es} selectedId={selectedId} onSelect={onSelect} onSeek={onSeek} />
         </div>
       )}
-      {view === "inspector" && <InspectorView scenario={scenario} packet={selected} es={es} advanced={level === "advanced"} />}
+      {view === "inspector" && <InspectorView scenario={scenario} packet={selected} es={es} advanced={level === "advanced"} onSelect={onSelect} onSeek={onSeek} />}
       {view === "analyst" && <AnalystView events={events} time={time} es={es} scenario={scenario} onSeek={onSeek} />}
       {view === "atlas" && (
         <ProtocolAtlas
@@ -590,7 +638,7 @@ function StageList({
         if (seen.has(beat.stage)) return null;
         seen.add(beat.stage);
         return (
-          <button key={beat.stage} type="button" className={"ps-chap" + (current === beat.stage ? " on" : "")} onClick={() => onSeek(beat.t)}>
+          <button aria-current={current === beat.stage ? "step" : undefined} key={beat.stage} type="button" className={"ps-chap" + (current === beat.stage ? " on" : "")} onClick={() => onSeek(beat.t)}>
             <span className="ps-num">{String(seen.size).padStart(2,"0")}</span>
             <span>{es ? beat.titleEs : beat.title}</span>
             <span>{beat.t.toFixed(0)}s</span>
@@ -714,7 +762,7 @@ function SearchNotice({
   }
   return (
     <div className="ps-banner">
-      {loading && <p>{es ? `Consultando fuentes para ${notice.cveId}…` : `Checking authoritative sources for ${notice.cveId}…`}</p>}
+      {loading && <p role="status">{es ? `Consultando fuentes para ${notice.cveId}…` : `Checking authoritative sources for ${notice.cveId}…`}</p>}
       {error && (
         <p className="ps-note">
           {error}{" "}
@@ -727,7 +775,7 @@ function SearchNotice({
           {intelState ? ` · ${stateLabel(intelState, es)}` : ""}
           {record.severity ? ` · ${record.severity}` : ""}
           {record.cvss ? ` · CVSS ${record.cvss}` : ""}
-          {record.kev ? " · CISA KEV" : es ? " · KEV no comprobado" : " · KEV not checked"}
+          {record.kev ? " · CISA KEV" : record.kevChecked ? (es ? " · Sin entrada en KEV" : " · Not listed in KEV") : es ? " · KEV no comprobado" : " · KEV not checked"}
           {record.products && record.products.length > 0 ? ` · ${record.products.join(", ")}` : ""}
           {record.cwes.length ? ` · ${record.cwes.join(", ")}` : es ? " · sin CWE" : " · no CWE"}
           <button type="button" className="ps-refresh" onClick={onRetry}>{es ? "Actualizar" : "Refresh"}</button>
@@ -738,3 +786,4 @@ function SearchNotice({
     </div>
   );
 }
+

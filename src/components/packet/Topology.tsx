@@ -17,6 +17,7 @@ export function Topology({
   selectedId,
   onSelect,
   onJump,
+  onDepth,
   diagram,
   es = false,
   focus,
@@ -27,6 +28,7 @@ export function Topology({
   overlay: Overlay;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onDepth?: () => void;
   onJump?: (t: number) => void;
   diagram?: Diagram;
   es?: boolean;
@@ -211,6 +213,7 @@ export function Topology({
           overlay !== "none" && <OverlayCard overlay={overlay} es={es} className={overlayClass(scenario.devices)} />
         )}
       <div className="ps-zoom">
+        {onDepth && <button type="button" className="ps-depth" onClick={onDepth}>3D</button>}
         <button type="button" aria-label="Zoom out" onClick={() => { releaseFollow(); setScale((current) => stepScale(current, -1)); }}>−</button>
         <button
           type="button"
@@ -315,13 +318,13 @@ function DiagramCard({ diagram, es, className }: { diagram: Diagram; es: boolean
 function OverlayCard({ overlay, es, className }: { overlay: Overlay; es: boolean; className: string }) {
   if (overlay === "memory-ok" || overlay === "memory-leak") {
     const leak = overlay === "memory-leak";
-    const cells = leak
-      ? [["Payload", false], ["Unread", true], ["Unread", true], ["Unread", true]]
-      : [["Payload", false], ["Payload", false], ["Untouched", false], ["Untouched", false]];
+    const payload = es ? "Mensaje" : "Payload";
+    const adjacent = leak ? (es ? "Copia extra" : "Extra copy") : (es ? "Sin copiar" : "Untouched");
+    const cells = [[payload, false], [payload, false], [adjacent, leak], [adjacent, leak]];
     return (
       <aside className={className}>
         <p className="ps-card-title">{leak ? (es ? "Memoria — copia extra" : "Process memory — extra copy") : es ? "Memoria — copia limitada" : "Process memory — bounded copy"}</p>
-        <p className="ps-muted">{es ? "Bloques abstractos. No son datos recuperados." : "Abstract blocks. Not recovered data."}</p>
+        <p className="ps-muted">{es ? "Modelo de memoria sin datos reales." : "Illustration only. Each block represents part of memory."}</p>
         <div className="ps-cells">
           {cells.map(([label, bad], index) => (
             <div key={`${String(label)}-${index}`} className={"ps-cell " + (bad ? "bad" : "idle")}>{String(label)}</div>
@@ -336,8 +339,8 @@ function OverlayCard({ overlay, es, className }: { overlay: Overlay; es: boolean
         <p className="ps-card-title">{es ? "Vista del sensor" : "Sensor view"}</p>
         <p className="ps-muted">
           {es
-            ? "Direcciones, tamaños y tiempos se ven. Los bytes secretos no son un campo. Es una nota de clase, no una regla de detección."
-            : "Addresses, sizes, and timing are visible. Secret bytes are not a labeled field. This is a teaching note, not a detection rule."}
+            ? "El sensor ve direcciones, tamaños y tiempos. Para leer el contenido cifrado hace falta descifrarlo."
+            : "A passive sensor sees addresses, sizes and timing. The encrypted payload stays hidden."}
         </p>
       </aside>
     );
@@ -353,3 +356,4 @@ function OverlayCard({ overlay, es, className }: { overlay: Overlay; es: boolean
     </aside>
   );
 }
+

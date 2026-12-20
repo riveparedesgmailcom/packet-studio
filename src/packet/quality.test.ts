@@ -291,3 +291,14 @@ describe("cancellation", () => {
     assert.match(nvdEndpoint("CVE-2014-0160"), /services\.nvd\.nist\.gov/);
   });
 });
+
+it("teaches each heartbeat step at three levels in both languages", () => {
+  const scenario = getScenario("heartbleed")!;
+  assert.equal(scenario.beats.length, 8);
+  for (const beat of scenario.beats) {
+    const texts = [beat.beginner, beat.body, beat.advanced, beat.beginnerEs, beat.bodyEs, beat.advancedEs];
+    assert.ok(texts.every(value => value && value.length > 30));
+    assert.equal(new Set(texts).size, 6);
+  }
+  assert.match(scenario.beats[6]!.body, /cannot read the inner length/);
+});
