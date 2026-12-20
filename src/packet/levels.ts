@@ -19,8 +19,11 @@ export function explanation(beat: Beat, level: Level, es: boolean): string {
   if (level === "beginner") {
     const custom = es ? beat.beginnerEs : beat.beginner;
     if (custom && custom !== body) return custom;
-    const sentence = firstSentence(body);
-    if (sentence !== body) return sentence;
+    // Product/version metadata can be identical in both languages.
+    const lead = firstSentence(body);
+    const sentence = lead.includes(" · ") && body.length > lead.length
+      ? firstSentence(body.slice(lead.length).trim()) : lead;
+    if (sentence !== body && ![beat.body,beat.bodyEs].every(value=>value.includes(sentence))) return sentence;
     return (es ? "En breve · " : "In brief · ") + sentence;
   }
   return body;

@@ -37,7 +37,12 @@ try {
   await page.locator(".ps-caption").filter({hasText:"respuesta descifrada"}).waitFor();
   await page.getByLabel("Language",{exact:true}).selectOption("en");
   await page.getByLabel("Detail",{exact:true}).selectOption("intermediate");
-  await page.goto(localUrl, {waitUntil:"networkidle"});
+  await guide.getByRole("checkbox").check();
+  await guide.getByRole("button",{name:/Patched/}).click();
+  await guide.getByRole("button",{name:/Back/}).click();
+  await page.getByRole("button",{name:"Play",exact:true}).click();
+  await guide.getByRole("button",{name:/Patched/,pressed:true}).waitFor({timeout:10000});
+  await page.getByRole("button",{name:"Play",exact:true}).waitFor();
   await page.reload({waitUntil:"networkidle"});
   await page.getByRole("button",{name:/Skip to first event/}).click();
   await page.locator(".ps-flight-list button").first().click();
