@@ -113,6 +113,58 @@ dialog.ps-dialog::backdrop { background: #030711c9; }
 .ps-export { display: flex; flex-direction: column; gap: 10px; }
 .ps-export select, .ps-export button, .ps-export input { max-width: 100%; }
 .ps-note { color: var(--risk); }
+
+.ps-atlas { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 0; }
+.ps-atlas-logs { border-right: 1px solid var(--line); max-height: min(78vh, 860px); overflow: auto; display: flex; flex-direction: column; }
+.ps-atlas-logs button, .ps-atlas-protos button {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  color: var(--muted); min-height: 44px;
+}
+.ps-atlas-logs button.on, .ps-atlas-protos button.on { background: #1b3040; color: var(--mint); }
+.ps-atlas-logs b, .ps-atlas-protos b { color: var(--text); font-weight: 650; }
+.ps-atlas-logs button.on b, .ps-atlas-protos button.on b { color: var(--mint); }
+.ps-atlas-note { padding: 10px 14px 0; }
+.ps-atlas-protos { display: flex; flex-wrap: wrap; gap: 0; max-height: 148px; overflow: auto; border-bottom: 1px solid var(--line); }
+.ps-atlas-protos button { flex: 0 0 auto; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); white-space: nowrap; }
+.ps-atlas .ps-stage { height: auto; min-height: 0; }
+.ps-atlas .ps-map { height: min(460px, 56vh); }
+.ps-atlas .ps-camera { inset: 28px 20px 56px; }
+.ps-atlas .ps-node { width: 4.8rem; }
+.ps-atlas .ps-art svg { width: 68px; }
+.ps-atlas .ps-node-label { font-size: 12px; }
+.ps-atlas .ps-node-ip { font-size: 10px; }
+.ps-atlas .ps-meta { top: 30px; }
+@media (max-width: 700px) {
+  .ps-atlas .ps-map { height: 360px; }
+  .ps-atlas .ps-node { width: 3.7rem; }
+  .ps-atlas .ps-art svg { width: 52px; }
+  .ps-atlas .ps-node-label { font-size: 10px; }
+  .ps-atlas .ps-node-ip { font-size: 9px; }
+  .ps-atlas .ps-meta { top: 24px; }
+}
+.ps-atlas-empty { display: grid; place-items: center; padding: 24px; }
+.ps-landings { border-top: 1px solid var(--line); max-height: 280px; overflow: auto; }
+.ps-land {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line);
+  border-radius: 0; color: var(--muted); padding: 10px 14px; min-height: 44px;
+}
+.ps-land code { font: var(--mono); color: var(--text); overflow-wrap: anywhere; }
+.ps-land-top { display: flex; width: 100%; justify-content: space-between; gap: 8px; }
+.ps-land.on { background: #153038; }
+.ps-land.hot { box-shadow: inset 3px 0 var(--mint); }
+.ps-land.focus b { color: var(--mint); }
+.ps-land.miss { opacity: 0.85; }
+.ps button.ps-land:disabled,
+.ps button.ps-land:disabled:hover { cursor: default; color: var(--muted); background: none; border-color: transparent; }
+.ps-miss-label { padding: 12px 14px 0; }
+@media (max-width: 800px) {
+  .ps-atlas { grid-template-columns: 1fr; }
+  .ps-atlas-logs { flex-direction: row; max-height: none; overflow: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .ps-atlas-logs button { flex: 0 0 auto; border-bottom: 0; border-right: 1px solid var(--line); white-space: nowrap; }
+  .ps-atlas .ps-stage { height: auto; min-height: 280px; }
+}
 @media (max-width: 970px) {
   .ps-work { grid-template-columns: 1fr; }
   .ps-rail { order: 2; }
@@ -299,3 +351,88 @@ dialog.ps-dialog[open] { margin:auto; }
   .ps-caption { min-height: 0; padding: 8px 14px; }
   .ps-titlebar h1 { font-size: 24px; }
 }
+
+.ps-pc {
+  position: absolute;
+  border: 1px dashed #4d7090;
+  border-radius: 14px;
+  background: #16304a40;
+  pointer-events: none;
+}
+.ps-pc-label {
+  position: absolute;
+  transform: translate(10px, -0.7em);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ed0ff;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.ps-hostpath .ps-map { height: clamp(380px, 52vh, 640px); }
+.ps-hostpath .ps-camera { inset: 28px 12px 52px; }
+.ps-hostpath .ps-node { width: 4.2rem; }
+.ps-hostpath .ps-art svg { width: 52px; }
+.ps-hostpath .ps-node-label { font-size: 12px; }
+.ps-hostpath .ps-node-ip { font-size: 10px; }
+.ps-hostpath .ps-meta { top: 26px; }
+@media (max-width: 700px) {
+  .ps-hostpath .ps-map { height: 340px; }
+  .ps-hostpath .ps-node { width: 3.2rem; }
+  .ps-hostpath .ps-art svg { width: 40px; }
+  .ps-hostpath .ps-node-label { font-size: 10px; }
+  .ps-hostpath .ps-node-ip { font-size: 9px; }
+  .ps-hostpath .ps-meta { top: 20px; }
+  .ps-hostpath .ps-camera { inset: 22px 6px 40px; }
+}
+.ps-term-find {
+  display: block;
+  width: calc(100% - 28px);
+  margin: 10px 14px 0;
+  background: #080f1c;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+.ps-term-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 10px 14px;
+}
+.ps .ps-term-grid button {
+  background: #121e30;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  min-height: 36px;
+  padding: 4px 10px;
+}
+.ps .ps-term-grid button.on { border-color: var(--mint); color: var(--mint); }
+.ps-term-card { border-top: 1px solid var(--line); padding: 14px 16px 18px; }
+.ps-term-card h2 { margin: 0 0 6px; font-size: 22px; }
+.ps-term-card p { max-width: 68ch; }
+.ps-term-card .ps-primary { margin-top: 12px; }
+.ps-terms .ps-term-grid { max-height: 108px; }
+.ps-terms .ps-term-stage .ps-stage { padding-top: 0; min-height: 0; }
+.ps-terms .ps-term-stage .ps-map,
+.ps-terms .ps-term-stage .ps-hostpath .ps-map { height: 210px; }
+.ps-terms .ps-term-stage .ps-camera,
+.ps-terms .ps-term-stage .ps-hostpath .ps-camera { inset: 16px 10px 40px; }
+.ps-terms .ps-term-stage .ps-zoom { display: none; }
+.ps-terms .ps-term-stage .ps-node,
+.ps-terms .ps-term-stage .ps-hostpath .ps-node { width: 3.5rem; }
+.ps-terms .ps-term-stage .ps-art svg,
+.ps-terms .ps-term-stage .ps-hostpath .ps-art svg { width: 42px; }
+.ps-terms .ps-term-stage .ps-node-label { font-size: 11px; }
+.ps-terms .ps-term-stage .ps-node-ip { font-size: 10px; }
+.ps-terms .ps-term-stage .ps-meta { top: 20px; }
+.ps-terms .ps-term-stage .ps-flight-list { min-height: 36px; }
+.ps-terms .ps-term-stage .ps-pc-label { font-size: 10px; }
+
+
