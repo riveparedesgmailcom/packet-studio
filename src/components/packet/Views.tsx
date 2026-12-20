@@ -44,7 +44,7 @@ export function SequenceView({
               {packets.map((packet) => {
                 const dest = index.byId.get(packet.to);
                 const color = flightColor(packet, dest?.kind);
-                const back = dest?.kind === "client" || dest?.kind === "browser";
+
                 return (
                   <button
                     key={packet.id}
@@ -56,7 +56,7 @@ export function SequenceView({
                     }}
                   >
                     <span>{packet.from}</span>
-                    <span style={{ color }}>{back ? "←" : "→"}</span>
+                    <span style={{ color }}>→</span>
                     <span>{packet.to}</span>
                     <span style={{ color }}>{packet.label}</span>
                   </button>
@@ -75,12 +75,27 @@ export function InspectorView({
   packet,
   es,
   advanced,
+  onSelect,
+  onSeek,
 }: {
+  onSelect: (id: string) => void;
+  onSeek: (t: number) => void;
   scenario: Scenario;
   packet: PacketSpec | null;
   es: boolean;
   advanced: boolean;
 }) {
+  const picker = scenario.packets.length > 0 && <label className="ps-event-picker">
+    {es ? "Evento" : "Event"}
+    <select value={packet?.id ?? ""} onChange={event => {
+      const choice = scenario.packets.find(p => p.id === event.target.value);
+      if (choice) { onSelect(choice.id); onSeek(choice.start); }
+    }}>
+      <option value="" disabled>{es ? "Elegir evento" : "Choose an event"}</option>
+      {scenario.packets.map(p => <option key={p.id} value={p.id}>{p.start.toFixed(1)}s · {p.label}</option>)}
+    </select>
+  </label>;
+  if (!packet && picker) return <div className="ps-pad">{picker}</div>;
   if (!packet) {
     return <p className="ps-pad ps-muted">{es ? "Elige un evento en movimiento para inspeccionarlo." : "Select a moving event to inspect it."}</p>;
   }
@@ -89,6 +104,7 @@ export function InspectorView({
   const to = index.byId.get(packet.to);
   return (
     <div className="ps-pad">
+      {picker}
       <div className="ps-ends">
         <Endpoint label={es ? "Emisor" : "Sender"} name={from?.label ?? packet.from} kind={from?.kind ?? "client"} />
         <Endpoint label={es ? "Receptor" : "Receiver"} name={to?.label ?? packet.to} kind={to?.kind ?? "server"} />
@@ -298,7 +314,7 @@ export function AnalystView({
           {points.map((device) => device.label).join(", ")}
         </p>
       )}
-      <div className="ps-log" role="list">
+      <div className="ps-log">
         {events.length === 0 && (
           <p className="ps-muted">{es ? "Esta lección no incluye eventos de red. No hay cronología de paquetes." : "This lesson has no network events. No packet timeline is available."}</p>
         )}
@@ -306,7 +322,6 @@ export function AnalystView({
           <button
             key={event.id}
             type="button"
-            role="listitem"
             className={"ps-log-row" + (active?.id === event.id ? " on" : "")}
             onClick={() => onSeek(event.t)}
           >

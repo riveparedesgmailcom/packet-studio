@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Added a loopback-only Git Bash launcher and portable build with an offline mode.
+- Added local timestamped lesson notes, text export and jump-to-event inspection.
+- Corrected response direction labels, Windows asset paths and keyboard activation.
+
 ## 1.0.0
 
 - The integration branch is the release candidate: design-preview studio, scene cache, synchronized simulated logs, generated CVE animation, responsive controls, and the private lookup bundle.

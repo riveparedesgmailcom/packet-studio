@@ -1,3 +1,4 @@
+import { StudyNotes } from "./StudyNotes";
 import { AdvisoryBrief } from "./AdvisoryBrief";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createClock, type PlaybackClock } from "../../packet/clock";
@@ -105,7 +106,9 @@ export function Studio() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      if (event.code === "Space" && (event.repeat || target?.closest("button, a, summary"))) return;
       if (document.querySelector("dialog[open]")) return;
       if (event.code === "Space") {
         event.preventDefault();
@@ -276,7 +279,7 @@ export function Studio() {
       <main className="ps-main">
         <div className="ps-spread ps-titlebar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
           <div>
-            <p className="ps-kicker">{es ? "Laboratorio de redes" : "Network lab"} · 1.0</p>
+            <p className="ps-kicker">{es ? "Laboratorio de redes" : "Network lab"} · 1.1</p>
             <div className="ps-row" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <h1>{es ? scenario.titleEs : scenario.title}</h1>
               <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
@@ -310,6 +313,8 @@ export function Studio() {
                   {label}
                 </button>
               ))}
+              <StudyNotes key={scenario.id} clock={clock} scenario={scenario} es={es}
+                onPause={() => setPlaying(false)} onJump={t => { seek(t); setView("network"); setSelectedId(null); }} />
             </nav>
             <Stage
               clock={clock}
@@ -319,7 +324,7 @@ export function Studio() {
               es={es}
               level={level}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={id => { setSelectedId(id); setPlaying(false); setView("inspector"); }}
               events={events}
               onSeek={seek}
             />
@@ -448,7 +453,8 @@ function Stage({
 }) {
   const time = useSyncExternalStore(clock.subscribe, clock.getTime, clock.getTime);
   const beat = scenario.beats[beatIndex(scenario, time)];
-  const selected = scenario.packets.find((packet) => packet.id === selectedId) ?? null;
+  const selected = scenario.packets.find(packet => packet.id === selectedId) ??
+    scenario.packets.find(packet => time >= packet.start && time < packet.start + packet.travel) ?? null;
   const incident = useMemo(() => incidentExample(scenario), [scenario]);
   const count = incident?.times.filter(t => t <= time).length ?? 0;
   const body = beat ? explanation(beat, level, es) : "";
@@ -472,7 +478,7 @@ function Stage({
           <SequenceView scenario={scenario} time={time} es={es} selectedId={selectedId} onSelect={onSelect} onSeek={onSeek} />
         </div>
       )}
-      {view === "inspector" && <InspectorView scenario={scenario} packet={selected} es={es} advanced={level === "advanced"} />}
+      {view === "inspector" && <InspectorView scenario={scenario} packet={selected} es={es} advanced={level === "advanced"} onSelect={onSelect} onSeek={onSeek} />}
       {view === "analyst" && <AnalystView events={events} time={time} es={es} scenario={scenario} onSeek={onSeek} />}
       {view === "network" && incident && <button type="button" className="ps-live" onClick={onLogs}>
         <span>{es ? "Registros simulados" : "Simulated logs"} · {count}/2</span>
@@ -507,7 +513,7 @@ function StageList({
         if (seen.has(beat.stage)) return null;
         seen.add(beat.stage);
         return (
-          <button key={beat.stage} type="button" className={"ps-chap" + (current === beat.stage ? " on" : "")} onClick={() => onSeek(beat.t)}>
+          <button aria-current={current === beat.stage ? "step" : undefined} key={beat.stage} type="button" className={"ps-chap" + (current === beat.stage ? " on" : "")} onClick={() => onSeek(beat.t)}>
             <span className="ps-num">{String(seen.size).padStart(2,"0")}</span>
             <span>{es ? beat.titleEs : beat.title}</span>
             <span>{beat.t.toFixed(0)}s</span>
@@ -631,7 +637,7 @@ function SearchNotice({
   }
   return (
     <div className="ps-banner">
-      {loading && <p>{es ? `Consultando fuentes para ${notice.cveId}…` : `Checking authoritative sources for ${notice.cveId}…`}</p>}
+      {loading && <p role="status">{es ? `Consultando fuentes para ${notice.cveId}…` : `Checking authoritative sources for ${notice.cveId}…`}</p>}
       {error && (
         <p className="ps-note">
           {error}{" "}

@@ -1,15 +1,15 @@
 // Bundle the Vite output and allowlisted proxy into one private Worker.
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
-import { extname } from "node:path";
+import { extname, relative, join, sep } from "node:path";
 const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".svg":"image/svg+xml", ".json":"application/json" };
 const assets = [];
 for (const path of readdirSync("dist", {recursive:true,withFileTypes:true})) {
   if (!path.isFile()) continue;
-  const key = path.parentPath.slice(4) + "/" + path.name;
+  const key = "/" + relative("dist", join(path.parentPath, path.name)).split(sep).join("/");
   const type = mime[extname(key)];
   if (!type) throw new Error("Unsupported asset " + key);
   let body = readFileSync("dist" + key, "utf8");
-  if (key === "/index.html") body = body.replace("<head>", '<head><meta name="packet-intel" content="/intel">');
+  if (key === "/index.html") body = body.replace(/<link[^>]*href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>/g, "").replace("<head>", '<head><meta name="packet-intel" content="/intel">');
   assets.push([key,[body,type]]);
 }
 const api = readFileSync("workers/intel.js","utf8").replace("export default {","const api = {");

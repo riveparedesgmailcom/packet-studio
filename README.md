@@ -2,7 +2,7 @@
 
 Interactive, defensive cybersecurity lessons. Each reviewed scenario is a timed sequence of stages: a topology with device icons, packets that travel real hops and disappear on arrival, a stage list, and a packet inspector. English and Spanish. Beginner, intermediate, and advanced text are not the same.
 
-Version **1.0.0**. `npm run dev` renders `src/components/packet/Studio.tsx`.
+Version **1.1.0**. `npm run dev` renders `src/components/packet/Studio.tsx`.
 
 ## What is in this tree
 
@@ -21,7 +21,16 @@ Every SOC row is fictional. Suspicious activity, possible impact, evidence that 
 
 Seven CVEs have dedicated scenarios for simulated logs. Supported vulnerability classes use labeled examples. The additional sensor fields in selected lessons illustrate one fictional environment. No live telemetry is collected.
 
-## Run
+## Git Bash on Windows
+
+Use Node.js 24 LTS. In the project folder run `bash start.sh`. The source checkout prepares dependencies, builds the app and opens http://127.0.0.1:4173. Stop it with Ctrl+C. The portable ZIP already contains the built application and requires only Node.js and Bash.
+
+- `bash start.sh --offline` disables internet lookups. Use the portable ZIP or prepare dependencies online first.
+- `bash start.sh --no-open` keeps the browser closed.
+- `PORT=4190 bash start.sh` chooses another local port. Notes and cached lessons belong to the browser and port where they were saved.
+- Select an event in Network or Sequence to pause and inspect it. Notes saves your current time and a comment. Choose a saved time to return to the animation or download the notes as text.
+
+## Development
 
 ```bash
 npm install

@@ -1,4 +1,5 @@
 import { cpSync, mkdirSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4173";
@@ -8,8 +9,37 @@ await import("./package-private.mjs");
 const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
+const local = spawn(process.execPath, ["scripts/local.mjs","--offline","--no-open"], {env:{...process.env,PORT:"4189"},stdio:"inherit"});
 page.on("pageerror", (error) => errors.push(String(error)));
 try {
+  const localUrl = "http://127.0.0.1:4189";
+  for (let i=0; i<50; i++) {
+    if (await fetch(localUrl + "/intel/health").then(r => r.ok).catch(() => false)) break;
+    await page.waitForTimeout(100);
+  }
+  const requests = [];
+  page.on("request", r => { if (/^https?:/.test(r.url()) && !r.url().startsWith(localUrl)) requests.push(r.url()); });
+  await page.goto(localUrl, {waitUntil:"networkidle"});
+  if (requests.length) errors.push("Offline app loaded external URLs " + requests.join(", "));
+  page.setDefaultTimeout(6000);
+  await page.getByRole("button",{name:/Skip to first event/}).click();
+  await page.locator(".ps-flight-list button").first().click();
+  await page.locator(".ps-event-picker select").selectOption({index:2});
+  const notes = page.locator(".ps-notes-btn");
+  await notes.click();
+  await page.locator("#new-note").fill("Follow the response");
+  await page.getByRole("button",{name:"Save note"}).click();
+  await page.reload({waitUntil:"networkidle"});
+  await notes.focus();
+  await page.keyboard.press("Space");
+  await page.locator(".ps-note-time").click();
+  if (await page.getByLabel("Lesson time").inputValue() !== "13") errors.push("Note did not seek to response");
+  await notes.click();
+  await page.getByRole("button",{name:"Delete",exact:true}).click();
+  await page.getByRole("button",{name:"Undo deletion"}).click();
+  await page.getByText("Follow the response",{exact:true}).waitFor();
+  await page.screenshot({path:"artifacts/notes.png"});
+  page.setDefaultTimeout(30000);
   await page.goto(base, { waitUntil: "networkidle" });
   for (const [width, height] of [[375, 812], [390, 844], [430, 932], [768, 1024], [1366, 768], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
@@ -77,6 +107,7 @@ try {
   await page.screenshot({ path: "artifacts/anim-failure.png" }).catch(() => {});
   errors.push(String(error));
 }
+local.kill();
 await browser.close();
 if (errors.length) {
   console.error(errors.join("\n"));
