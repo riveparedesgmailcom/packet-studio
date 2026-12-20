@@ -1,3 +1,4 @@
+import { Guide } from "./Guide";
 import { Investigation } from "./Investigation";
 import { StudyNotes } from "./StudyNotes";
 import { AdvisoryBrief } from "./AdvisoryBrief";
@@ -65,6 +66,7 @@ export function Studio() {
   const [historyNote, setHistoryNote] = useState<string | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [stepPause, setStepPause] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [view, setView] = useState<View>("network");
@@ -97,6 +99,14 @@ export function Studio() {
       const delta = ((now - last) / 1000) * speedRef.current;
       last = now;
       let next = clock.getTime() + delta;
+      if (stepPause) {
+        const boundary = scenario.beats[beatIndex(scenario, clock.getTime()) + 1];
+        if (boundary && next >= boundary.t) {
+          clock.setTime(boundary.t);
+          setPlaying(false);
+          return;
+        }
+      }
       if (next >= durationRef.current) {
         if (loopRef.current) next = 0;
         else {
@@ -110,7 +120,7 @@ export function Studio() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, clock]);
+  }, [playing, clock, stepPause, scenario]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -338,7 +348,11 @@ export function Studio() {
       <main className="ps-main">
         <div className="ps-spread ps-titlebar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
           <div>
-            <p className="ps-kicker">{es ? "Laboratorio de redes" : "Network lab"} · 1.2</p>
+            <button className="guide-link" onClick={() => {
+              const guide = document.getElementById("lesson-guide");
+              guide?.focus({ preventScroll:true });
+              guide?.scrollIntoView({block:"nearest"});
+            }}>{es ? "Guía paso a paso" : "Guided walkthrough"} · v1.3 ↘</button>
             <div className="ps-row" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <h1>{es ? scenario.titleEs : scenario.title}</h1>
               <span className="ps-pill">{confidenceLabel(scenario, es)}</span>
@@ -412,6 +426,15 @@ export function Studio() {
             />
           </section>
           <aside className="ps-box ps-rail">
+            <Guide clock={clock} scenario={scenario} es={es} pause={stepPause} setPause={setStepPause}
+              jump={time => {
+                seek(time);
+                setView("network");
+                setSelectedId(null);
+                if (window.matchMedia("(max-width: 980px)").matches) {
+                  requestAnimationFrame(() => document.querySelector(".ps-work")?.scrollIntoView({block:"start"}));
+                }
+              }} />
             <div className="ps-spread ps-pad" style={{ display: "flex", justifyContent: "space-between" }}>
               <strong>{es ? "Etapas" : "Lesson stages"}</strong>
               <span className="ps-mono">{stages.length}</span>

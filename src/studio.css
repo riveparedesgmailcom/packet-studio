@@ -518,3 +518,34 @@ dialog.ps-dialog[open] { margin:auto; }
 @media(min-width:701px) and (max-height:860px){
   .ps-world { height:clamp(200px,28vh,240px); }
 }
+
+/* Guided lesson */
+.ps button.guide-link { color:var(--mint); font:600 12px/1.25 system-ui; background:none; border:0; padding:0; min-height:24px; letter-spacing:.05em; text-transform:uppercase; }
+.ps button.guide-link:hover { text-decoration:underline; }
+.ps-guide { background:linear-gradient(155deg,#14343e,#101c2c 48%); padding:16px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.ps-guide:focus { outline:2px solid var(--mint); outline-offset:-2px; }
+.guide-count,.guide-move,.ps button.guide-case,.ps-guide label { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.guide-count,.guide-quiz b { color:var(--mint); font:600 12px/1.4 system-ui; text-transform:uppercase; letter-spacing:.07em; }
+.ps-guide progress { display:block; width:100%; height:5px; margin:10px 0 16px; accent-color:var(--mint); }
+.ps .ps-guide h2 { margin:0; font-size:21px; line-height:1.15; letter-spacing:-.025em; }
+.ps .ps-guide p { font-size:14px; line-height:1.45; margin:6px 0 12px; color:#cfdeec; }
+.ps button.guide-case { width:100%; text-align:left; margin:6px 0; padding:9px 10px; background:#0c1625; border:1px solid #33485e; border-radius:10px; white-space:normal; font-size:14px; }
+.ps button.guide-case:is(:hover,[aria-pressed=true]) { border-color:var(--mint); background:#103438; }
+.guide-case small { display:block; font-size:12px; color:#bfd0dc; margin-top:3px; }
+.guide-bytes { display:flex; justify-content:flex-end; gap:3px; font:22px monospace; color:#afc3d5; }
+.guide-bytes i { background:var(--mint); width:8px; height:19px; border-radius:2px; }
+.guide-bytes i:nth-child(n+4) { background:repeating-linear-gradient(135deg,#ff907d 0 4px,#b34a46 4px 6px); }
+.guide-move { margin:12px 0 4px; }
+.ps .guide-move button { flex:1; font-size:14px; padding:7px; }
+.ps .guide-move button:disabled { opacity:.5; cursor:default; }
+.ps-guide label { justify-content:flex-start; min-height:40px; cursor:pointer; font-size:14px; }
+.ps-guide input { width:17px; height:17px; accent-color:var(--mint); }
+.guide-quiz { margin-top:6px; border-top:1px solid #354462; padding-top:12px; }
+.guide-quiz b,.guide-quiz summary { color:#c6baff; }
+.ps .guide-quiz p { margin:4px 0; }
+.guide-quiz summary { font-size:14px; padding:6px 0; }
+.ps .ps-caption { border-left:3px solid var(--mint); }
+@media(max-width:600px) {
+  .ps button.guide-link { font-size:11px; min-height:24px; }
+  .ps .guide-move button { min-height:44px; }
+}

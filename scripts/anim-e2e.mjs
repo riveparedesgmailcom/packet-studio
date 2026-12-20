@@ -22,6 +22,23 @@ try {
   await page.goto(localUrl, {waitUntil:"networkidle"});
   if (requests.length) errors.push("Offline app loaded external URLs " + requests.join(", "));
   page.setDefaultTimeout(6000);
+  const guide = page.locator(".ps-guide");
+  for (const [name, expected] of [["Normal echo","16 bytes"],["Patched","silent"],["Memory leak","boundary"]]) {
+    await guide.getByRole("button",{name:new RegExp(name)}).click();
+    await page.locator(".ps-caption").filter({hasText:expected}).waitFor();
+  }
+  await guide.locator("summary").click();
+  await guide.getByText(/Size is a clue/).waitFor();
+  await page.screenshot({ path:"artifacts/guide.png" });
+  await page.getByLabel("Language",{exact:true}).selectOption("es");
+  await page.getByLabel("Detail",{exact:true}).selectOption("beginner");
+  await page.locator(".ps-caption").filter({hasText:"página adjunta"}).waitFor();
+  await page.getByLabel("Detail",{exact:true}).selectOption("advanced");
+  await page.locator(".ps-caption").filter({hasText:"respuesta descifrada"}).waitFor();
+  await page.getByLabel("Language",{exact:true}).selectOption("en");
+  await page.getByLabel("Detail",{exact:true}).selectOption("intermediate");
+  await page.goto(localUrl, {waitUntil:"networkidle"});
+  await page.reload({waitUntil:"networkidle"});
   await page.getByRole("button",{name:/Skip to first event/}).click();
   await page.locator(".ps-flight-list button").first().click();
   await page.locator(".ps-event-picker select").selectOption({index:2});

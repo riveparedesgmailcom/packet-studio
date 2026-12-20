@@ -86,10 +86,6 @@ function beat(
     titleEs,
     body,
     bodyEs,
-    beginner: `Main idea: ${body.split(". ")[0]}. The motion is a model, not a capture.`,
-    beginnerEs: `Idea principal: ${bodyEs.split(". ")[0]}. El movimiento es un modelo, no una captura.`,
-    advanced: `${body} No exploit, payload, or command is shown.`,
-    advancedEs: `${bodyEs} No se muestra ningún exploit, carga ni comando.`,
     ...extra,
   };
 }
