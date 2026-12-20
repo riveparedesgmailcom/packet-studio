@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/search.test.ts src/packet/routing.test.ts src/packet/viewport.test.ts src/packet/templates.test.ts src/packet/quality.test.ts src/packet/scene.test.ts src/packet/intel/intel.test.ts",
+    "test": "node --experimental-strip-types --test src/search.test.ts src/packet/routing.test.ts src/packet/viewport.test.ts src/packet/templates.test.ts src/packet/quality.test.ts src/packet/scene.test.ts src/packet/intel/intel.test.ts src/packet/protocol-atlas.test.ts src/packet/net-terms.test.ts src/packet/term-motion.test.ts",
     "test:browser": "node scripts/browser-e2e.mjs"
   },
   "dependencies": {
@@ -31,3 +31,4 @@
     "vite": "^8.4.3"
   }
 }
+

@@ -11,6 +11,8 @@ Version **1.2.0**. `npm run dev` renders `src/components/packet/Studio.tsx`.
 - Routing and timeline: multi-hop curved paths; a packet is visible only while it is in flight.
 - NVD lookup for a well-formed CVE that is not in the reviewed library. A mapped CWE selects one of 20 class pictures. Those pictures are Conceptual unless the advisory names an environment, in which case only that setting is labeled Source-supported. “Apache” alone is not a web server. An unmapped CVE stays information-only.
 - Playback, loop, stage seek, zoom, pan, fullscreen, follow-camera, a clean canvas, and synthetic defender notes.
+- Protocols lists which log would see a normal exchange, and plays it on the Network tab: the packet starts in the app, crosses TCP/IP and the NIC, then the switch and the gateway.
+- Terms holds the networking vocabulary. Each term has a short teaching motion. It is not a capture.
 - Export records the full lesson, the current stage, or a nearby range. Default speed is 1×. Resolutions include 720p, 1080p, 1080×1920, and 3840×2160. WebM is the usual file. MP4 is listed only when the browser can encode it. Live narration uses the browser voice. An imported audio file is mixed into the recording.
 
 ## Follow a simulated incident
@@ -51,3 +53,4 @@ Educational visualizations only. Fields marked synthetic are not captures.
 - Intel shows the lookup time, available advisory fields and sources. Local lessons show their reference links without implying a fresh lookup.
 - Threat model provides six STRIDE questions per candidate boundary. Checkmarks track this exercise while the panel is open.
 - On Network select 3D. Drag to orbit, adjust magnification or reset the camera. Select the moving arrow or its label to inspect a packet. Select 2D for the original diagram. Video export retains the 2D presentation.
+

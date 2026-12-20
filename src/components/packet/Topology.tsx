@@ -135,7 +135,7 @@ export function Topology({
   };
 
   return (
-    <div ref={frame} className="ps-stage">
+    <div ref={frame} className={scenario.devices.some((device) => device.id === "app") ? "ps-stage ps-hostpath" : "ps-stage"}>
       <div className="ps-map">
       <div
         className="ps-camera"
@@ -176,6 +176,7 @@ export function Topology({
               <polyline key={`hot-${link.key}`} points={link.points} fill="none" stroke={COLORS.mint} strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             ))}
         </svg>
+        <ComputerFrame devices={scenario.devices} es={es} />
         <Devices devices={scenario.devices} hotKey={hotKey} />
         {drawn.pulses.map((pulse) => (
           <span key={pulse.id} className="ps-pulse" style={{ left: `${pulse.x}%`, top: `${pulse.y}%`, borderColor: pulse.color }} />
@@ -262,6 +263,22 @@ const StaticLinks = memo(function StaticLinks({ links }: { links: { key: string;
   ));
 });
 
+function ComputerFrame({ devices, es }: { devices: Device[]; es: boolean }) {
+  const inside = devices.filter((device) => device.id === "app" || device.id === "stack" || device.id === "nic");
+  if (inside.length < 3) return null;
+  const minX = Math.min(...inside.map((device) => device.x));
+  const maxX = Math.max(...inside.map((device) => device.x));
+  const minY = Math.min(...inside.map((device) => device.y));
+  const maxY = Math.max(...inside.map((device) => device.y));
+  const box = { x: minX - 7, y: minY - 16, w: maxX - minX + 14, h: maxY - minY + 30 };
+  return (
+    <>
+      <div className="ps-pc" style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%` }} />
+      <span className="ps-pc-label" style={{ left: `${box.x}%`, top: `${box.y}%` }}>{es ? "Tu equipo" : "Your computer"}</span>
+    </>
+  );
+}
+
 const Devices = memo(function Devices({ devices, hotKey }: { devices: Device[]; hotKey: string }) {
   const hot = new Set(hotKey ? hotKey.split("|") : []);
   return devices.map((device) => (
@@ -339,3 +356,4 @@ function OverlayCard({ overlay, es, className }: { overlay: Overlay; es: boolean
     </aside>
   );
 }
+
