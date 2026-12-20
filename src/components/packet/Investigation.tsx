@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { boundaries, huntResult, risks } from "../../packet/investigation";
 import { socTimeline } from "../../packet/soc";
 import { incidentExample } from "../../packet/telemetry";
@@ -13,6 +13,7 @@ export function Investigation({scenario,intel,time,es,onSeek}:{
   const [link,setLink]=useState(0);
   const [risk,setRisk]=useState(3);
   const [selected,select]=useState<string[]>([]);
+  const result=useRef<HTMLDivElement>(null);
   const [checked,check]=useState(false);
   const [complete,setComplete]=useState<string[]>([]);
   const links=useMemo(()=>boundaries(scenario),[scenario]);
@@ -45,8 +46,8 @@ export function Investigation({scenario,intel,time,es,onSeek}:{
           }} />
           <span><b>{r.sensor} · {r.t.toFixed(1)}s</b><code>{r.fields}</code></span>
         </label>)}
-        {!!visible.length && <button type="button" className="ps-primary" onClick={()=>check(true)}>{tr("Check evidence","Comprobar indicios")}</button>}
-        <div role="status">{checked && (matched && visible.filter(r=>selected.includes(r.id)).length===2 ?
+        {!!visible.length && <button type="button" className="ps-primary" onClick={()=>{ check(true); requestAnimationFrame(()=>result.current?.scrollIntoView({block:"nearest"})); }}>{tr("Check evidence","Comprobar indicios")}</button>}
+        <div ref={result} role="status">{checked && (matched && visible.filter(r=>selected.includes(r.id)).length===2 ?
           <p className="ps-result">{tr("Matching trace. This supports the lab hypothesis only. ","La traza coincide solo en la simulación. ")}{es?incident.es:incident.en}</p> :
           <p>{tr("Find one signal and one later outcome sharing a trace_id. Exclude unrelated records.","Busca una señal y un resultado posterior con el mismo trace_id. Excluye registros ajenos.")}</p>)}</div>
       </> : <p>{tr("No simulated case for this lesson. Try Heartbleed or Log4Shell, or explore the model here.","No hay caso simulado para esta lección. Prueba Heartbleed o Log4Shell o explora el modelo.")}</p>}

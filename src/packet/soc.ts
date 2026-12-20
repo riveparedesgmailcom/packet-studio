@@ -9,6 +9,7 @@ export const SOC_SENSORS = [
   "firewall",
   "dns",
   "web",
+  "tls-debug",
   "auth",
   "audit",
 ] as const;
@@ -37,7 +38,8 @@ function sensorFromName(name: string): SocSensor {
   if (lower.includes("firewall")) return "firewall";
   if (lower.includes("windows")) return "windows-security";
   if (lower.includes("dns")) return "dns";
-  if (lower.includes("proxy") || lower.includes("web") || lower.includes("tls")) return "web";
+  if (lower.includes("tls.debug")) return "tls-debug";
+  if (lower.includes("proxy") || lower.includes("web")) return "web";
   if (lower.includes("identity") || lower.includes("directory") || lower.includes("auth") || lower.includes("netlogon")) return "auth";
   return "audit";
 }

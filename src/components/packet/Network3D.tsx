@@ -18,6 +18,8 @@ function createScene(scenario: Scenario) {
   lamp.position.set(-3,8,5);
   scene.add(lamp, new T.AmbientLight(0xb9d7ff,1.35));
   const grid = new T.GridHelper(28,28,0x243c54,0x172e44);
+  grid.material.color.setHex(0x21374f);
+  grid.material.vertexColors = false;
   grid.position.y = -.23;
   scene.add(grid);
   const geo = new T.BoxGeometry();
@@ -66,7 +68,11 @@ function createScene(scenario: Scenario) {
     return line;
   });
   function draw(width:number,height:number,view:typeof initial) {
-    const halfWidth = Math.max(8.7, width / height * 4.2)/view.zoom;
+    const c=Math.cos(view.angle), s=Math.sin(view.angle);
+    const points=scenario.devices.map(d=>position(d.x,d.y));
+    const spanX=Math.max(0,...points.map(p=>Math.abs(c*p.x-s*p.z)));
+    const spanY=Math.max(0,...points.map(p=>Math.abs(s*p.x+c*p.z)*Math.sin(view.tilt)));
+    const halfWidth = Math.max(8.7, spanX+1.4, width / height * Math.max(3.4,spanY+1.65))/view.zoom;
     const halfHeight = halfWidth*height/width;
     Object.assign(camera,{left:-halfWidth,right:halfWidth,top:halfHeight,bottom:-halfHeight});
     camera.position.set(25*Math.sin(view.angle)*Math.cos(view.tilt),25*Math.sin(view.tilt),25*Math.cos(view.angle)*Math.cos(view.tilt));
@@ -98,6 +104,7 @@ export default function Network3D({scenario,time,es,onExit,onSelect,onSeek}:{
     observer.observe(node);
     return ()=>{ observer.disconnect(); node.replaceChildren(); scene.dispose(); };
   },[scene]);
+  const compact = scenario.devices.length > 5 && size.width < 720;
   const [revision,refresh] = useState(0);
   useLayoutEffect(()=>{
     if(size.width && size.height) { scene.draw(size.width,size.height,view); refresh(r=>r+1); }
@@ -127,7 +134,7 @@ export default function Network3D({scenario,time,es,onExit,onSelect,onSeek}:{
       setView({...d.view,angle:d.view.angle-(e.clientX-d.x)*.009,tilt:clamp(d.view.tilt+(e.clientY-d.y)*.008,.21,1.39)});
     }}>
       <div className="ps-space" ref={mount} aria-hidden="true" />
-      {revision>0 && scenario.devices.map(d=><span key={d.id} className={"ps-tag"+(frame.hot.has(d.id)?" lit":"")} style={project(d.x,d.y,-.55)}>{d.label}</span>)}
+      {revision>0 && scenario.devices.map((d,i)=><span key={d.id} title={d.label} className={"ps-tag"+(frame.hot.has(d.id)?" lit":"")} style={project(d.x,d.y,-.55)}>{compact?i+1:d.label}</span>)}
       {frame.flights.map(f=>{
         const a=position(f.x,f.y,.26).project(scene.camera);
         const r=f.angle*Math.PI/180;
@@ -136,6 +143,7 @@ export default function Network3D({scenario,time,es,onExit,onSelect,onSeek}:{
           style={{...project(f.x,f.y,.26),color:f.color,transform:"translate(-50%,-50%) rotate("+Math.atan2((a.y-b.y)*size.height,(b.x-a.x)*size.width)+"rad)"}}>➤</button>;
       })}
     </div>
+    {compact && <div className="ps-key3">{scenario.devices.map((d,i)=><span key={d.id}>{i+1} · {d.label}</span>)}</div>}
     <div className="ps-flight-list">{frame.flights.map(f=><button key={f.id} type="button" style={{color:f.color}} onClick={()=>onSelect(f.id)}>{f.label}</button>)}
       {!frame.flights.length && (scenario.packets[0] && time < scenario.packets[0].start ?
         <button type="button" onClick={()=>onSeek(scenario.packets[0]!.start+.1)}>{es?"Ir al primer evento":"Skip to first event"}</button> :

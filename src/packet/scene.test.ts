@@ -154,6 +154,7 @@ it("exports timeline-aligned synthetic SOC rows without exploit text", () => {
 
 it("checks event order, playback visibility and trace identity before crediting a hunt", () => {
   const rows = socTimeline(SCENARIOS.heartbleed!)!;
+  assert.equal(rows.find(r=>r.id === "signal")!.sensor,"tls-debug");
   const picks = new Set(["signal", "effect"]);
   assert.equal(huntResult(rows,picks,0),false);
   assert.equal(huntResult(rows,picks,66),true);

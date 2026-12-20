@@ -64,6 +64,12 @@ try {
   await btn("3D").click();
   await page.locator(".ps-world svg path").first().waitFor({state:"attached"});
   await page.screenshot({path:"artifacts/phone-3d.png"});
+  await btn("2D").click();
+  await page.getByLabel("Search",{exact:true}).fill("DNS");
+  await btn("Show").click();
+  await btn("3D").click();
+  await page.locator(".ps-key3").waitFor();
+  await page.screenshot({path:"artifacts/dns-3d.png"});
   page.setDefaultTimeout(30000);
   await page.goto(base, { waitUntil: "networkidle" });
   for (const [width, height] of [[375, 812], [390, 844], [430, 932], [768, 1024], [1366, 768], [1920, 1080]]) {
