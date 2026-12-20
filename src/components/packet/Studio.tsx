@@ -15,6 +15,10 @@ import { beatIndex, stageNames } from "../../packet/timeline";
 import type { CveRecord, Scenario } from "../../packet/types";
 import "../../studio.css";
 import { LatestCves } from "./LatestCves";
+import { ProtocolAtlas } from "./ProtocolAtlas";
+import { TermList } from "./TermList";
+import { findTerm } from "../../packet/net-terms";
+import { protocolScenario } from "../../packet/protocol-atlas";
 import { Topology } from "./Topology";
 import { AnalystView, InspectorView, SequenceView } from "./Views";
 
@@ -22,7 +26,7 @@ const RecordClip = lazy(() => import("./RecordClip").then((mod) => ({ default: m
 
 type Level = "beginner" | "intermediate" | "advanced";
 type Lang = "en" | "es";
-type View = "network" | "sequence" | "inspector" | "analyst";
+type View = "network" | "sequence" | "inspector" | "analyst" | "atlas" | "terms";
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
 const KIT = ["client", "router", "server", "firewall", "database", "cloud"] as const;
@@ -50,7 +54,7 @@ function confidenceLabel(scenario: Scenario, es: boolean): string {
 export function Studio() {
   const clock = useRef(createClock(0)).current;
   const [query, setQuery] = useState("");
-  const [scenario, setScenario] = useState<Scenario>(SCENARIOS.heartbleed!);
+  const [scenario, setScenario] = useState<Scenario>(() => protocolScenario("dns") ?? SCENARIOS.heartbleed!);
   const [notice, setNotice] = useState<Resolve | null>(null);
   const [record, setRecord] = useState<CveRecord | null>(null);
   const [intelState, setIntelState] = useState<IntelState | null>(null);
@@ -60,6 +64,8 @@ export function Studio() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [view, setView] = useState<View>("network");
+  const [atlasId, setAtlasId] = useState<string | null>("dns");
+  const [termId, setTermId] = useState<string | null>("encapsulation");
   const [level, setLevel] = useState<Level>("intermediate");
   const [lang, setLang] = useState<Lang>("en");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -132,9 +138,11 @@ export function Studio() {
   const stages = stageNames(scenario);
 
   const openScenario = (next: Scenario) => {
+    const fabric = protocolScenario(next.id);
     gate.current.start();
     setLoading(false);
-    setScenario(next);
+    setScenario(fabric ?? next);
+    if (fabric) setAtlasId(next.id);
     setNotice(null);
     setRecord(null);
     setIntelState(null);
@@ -180,6 +188,13 @@ export function Studio() {
         openScenario(classOverview(classId));
         return;
       }
+      const term = findTerm(raw);
+      if (term) {
+        setTermId(term.id);
+        setNotice(null);
+        setView("terms");
+        return;
+      }
     }
     setPlaying(false);
     setNotice(result);
@@ -213,6 +228,43 @@ export function Studio() {
     } finally {
       if (gate.current.isCurrent(token)) setLoading(false);
     }
+  };
+
+  const showMotion = (next: Scenario) => {
+    gate.current.start();
+    setLoading(false);
+    setScenario(next);
+    setNotice(null);
+    setRecord(null);
+    setIntelState(null);
+    setHistoryNote(null);
+    setLookupError(null);
+    clock.setTime(0);
+    setPlaying(true);
+    setSelectedId(null);
+    setView("network");
+  };
+
+  const openProtocol = (id: string) => {
+    const next = protocolScenario(id);
+    if (!next) return;
+    gate.current.start();
+    setAtlasId(id);
+    setLoading(false);
+    setScenario(next);
+    setNotice(null);
+    setRecord(null);
+    setIntelState(null);
+    setHistoryNote(null);
+    setLookupError(null);
+    clock.setTime(0);
+    setPlaying(true);
+    setSelectedId(null);
+    setView("network");
+  };
+
+  const showAtlas = () => {
+    setView("atlas");
   };
 
   const seek = (next: number) => {
@@ -304,9 +356,11 @@ export function Studio() {
                   ["sequence", es ? "Secuencia" : "Sequence"],
                   ["inspector", es ? "Inspector" : "Inspector"],
                   ["analyst", es ? "Registros" : "Logs"],
+                  ["atlas", es ? "Protocolos" : "Protocols"],
+                  ["terms", es ? "Términos" : "Terms"],
                 ] as const
               ).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>
+                <button key={id} type="button" aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => (id === "atlas" ? showAtlas() : setView(id))}>
                   {label}
                 </button>
               ))}
@@ -316,6 +370,11 @@ export function Studio() {
               scenario={scenario}
               view={view}
               onLogs={() => setView("analyst")}
+              atlasId={atlasId}
+              termId={termId}
+              onPickTerm={setTermId}
+              onOpenProtocol={openProtocol}
+              onShowMotion={showMotion}
               es={es}
               level={level}
               selectedId={selectedId}
@@ -425,6 +484,11 @@ export function Studio() {
 
 function Stage({
   onLogs,
+  atlasId,
+  termId,
+  onPickTerm,
+  onOpenProtocol,
+  onShowMotion,
   clock,
   scenario,
   view,
@@ -439,6 +503,11 @@ function Stage({
   scenario: Scenario;
   view: View;
   onLogs: () => void;
+  atlasId: string | null;
+  termId: string | null;
+  onPickTerm: (id: string) => void;
+  onOpenProtocol: (id: string) => void;
+  onShowMotion: (scenario: Scenario) => void;
   es: boolean;
   level: Level;
   selectedId: string | null;
@@ -474,15 +543,29 @@ function Stage({
       )}
       {view === "inspector" && <InspectorView scenario={scenario} packet={selected} es={es} advanced={level === "advanced"} />}
       {view === "analyst" && <AnalystView events={events} time={time} es={es} scenario={scenario} onSeek={onSeek} />}
+      {view === "atlas" && (
+        <ProtocolAtlas
+          es={es}
+          time={time}
+          activeId={atlasId}
+          onSeek={onSeek}
+          onOpen={onOpenProtocol}
+        />
+      )}
+      {view === "terms" && (
+        <TermList es={es} activeId={termId} onPick={onPickTerm} onPlay={onOpenProtocol} onShow={onShowMotion} />
+      )}
       {view === "network" && incident && <button type="button" className="ps-live" onClick={onLogs}>
         <span>{es ? "Registros simulados" : "Simulated logs"} · {count}/2</span>
         {count ? <span>{count === 1 ? (es ? "Actividad sospechosa" : "Suspicious activity") : (es ? "Posible impacto" : "Possible impact")}</span>
           : <span>{es ? "Primer evento" : "First event"} · {incident.times[0].toFixed(1)}s</span>}
       </button>}
+      {view !== "terms" && (
       <div className="ps-caption">
         <span className="ps-kicker">{beat ? (es ? beat.titleEs : beat.title) : ""}</span>
         <p>{body}</p>
       </div>
+      )}
     </>
   );
 }
